@@ -2,30 +2,21 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Facebook, Instagram, Linkedin, Youtube, Mail, Phone } from 'lucide-react';
+import SmartLink from './SmartLink';
+import { LINKS } from '../data/siteLinks';
 
-// Import your logo files
-import logoLight from '../assets/images/logo-light.svg';
+// The footer background is always navy, so it always uses the light-on-dark logo.
 import logoDark from '../assets/images/logo-dark.svg';
 
-const quickLinks = [
-  { title: 'About Us', href: '/about' },
-  { title: 'Courses', href: '/courses' },
-  { title: 'Contact', href: '/contact' },
-  { title: 'Terms of Service', href: '/terms-of-service' },
-  { title: 'Privacy Policy', href: '/privacy-policy' },
-  { title: 'Ms. Abacus by CuriousLab', href: '/abacus-learning' },
-];
-
-// Custom SVG icons for X (Twitter) and TikTok
 const XIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
   </svg>
 );
 
 const TiktokIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-    <path d="M19.589 6.686a4.793 4.793 0 0 1-3.77-4.245V2h-3.445v13.672a2.896 2.896 0 0 1-5.201 1.743l-.002-.001.002.001a2.895 2.895 0 0 1 3.183-4.51v-3.5a6.329 6.329 0 0 0-5.394 10.692 6.33 6.33 0 0 0 10.857-4.424V8.687a8.182 8.182 0 0 0 4.773 1.528V6.79a4.831 4.831 0 0 1-3.77-1.104l.001.003z"/>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M19.589 6.686a4.793 4.793 0 0 1-3.77-4.245V2h-3.445v13.672a2.896 2.896 0 0 1-5.201 1.743l-.002-.001.002.001a2.895 2.895 0 0 1 3.183-4.51v-3.5a6.329 6.329 0 0 0-5.394 10.692 6.33 6.33 0 0 0 10.857-4.424V8.687a8.182 8.182 0 0 0 4.773 1.528V6.79a4.831 4.831 0 0 1-3.77-1.104l.001.003z" />
   </svg>
 );
 
@@ -34,105 +25,106 @@ const socialLinks = [
   { label: 'X (Twitter)', href: 'https://x.com/curiousLabKids', icon: <XIcon /> },
   { label: 'Instagram', href: 'https://www.instagram.com/curiouslab_academy/', icon: <Instagram size={20} /> },
   { label: 'TikTok', href: 'https://www.tiktok.com/@curiouslabacademy', icon: <TiktokIcon /> },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/company/107929771/admin/dashboard/', icon: <Linkedin size={20} /> },
-  { label: 'YouTube', href: '#', icon: <Youtube size={20} /> },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/company/107929771/', icon: <Linkedin size={20} /> },
+  { label: 'YouTube', href: LINKS.youtube, icon: <Youtube size={20} /> },
 ];
 
-const Footer = () => {
-  return (
-    <footer className="bg-card-bg text-text border-t border-black/10 dark:border-white/10">
-      <div className="container mx-auto px-6 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
-          
-          {/* Column 1: About */}
-          <div className="space-y-4">
-            <Link to="/">
-              <img src={logoLight} alt="CuriousLab Academy Logo" className="h-8 block dark:hidden" />
-              <img src={logoDark} alt="CuriousLab Academy Logo" className="h-8 hidden dark:block" />
-            </Link>
-            <p className="text-sm">
-              CuriousLab Academy is dedicated to making learning an exciting adventure for children through interactive and engaging educational programs.
-            </p>
-          </div>
+const columns = [
+  {
+    heading: 'About',
+    links: [
+      { title: 'Our story', href: LINKS.about },
+      { title: 'Our teachers', href: LINKS.teachers },
+      { title: 'Careers', href: LINKS.careers },
+      { title: 'Contact us', href: LINKS.contact },
+    ],
+  },
+  {
+    heading: 'Learn',
+    links: [
+      { title: 'Science Club', href: LINKS.scienceClub },
+      { title: 'One-on-one tutoring', href: LINKS.tutoring },
+      { title: 'GCSE Science', href: LINKS.gcseScience },
+      { title: 'English Express', href: LINKS.englishExpress },
+      { title: 'Ms. Abacus', href: LINKS.msAbacus },
+      { title: 'Other classes (Bible & more)', href: LINKS.otherClasses },
+    ],
+  },
+  {
+    heading: 'Free',
+    links: [
+      { title: 'Virtual microscope', href: LINKS.microscope },
+      { title: 'Math challenges', href: LINKS.mathChallenges },
+      { title: 'Watch on YouTube', href: LINKS.youtube },
+      { title: 'For Schools (coming soon)', href: LINKS.schools },
+    ],
+  },
+  {
+    heading: 'Support',
+    links: [
+      { title: 'Child safety', href: LINKS.childSafety },
+      { title: 'Privacy policy', href: LINKS.privacy },
+      { title: 'Terms of service', href: LINKS.terms },
+    ],
+  },
+];
 
-          {/* Column 2: Quick Links */}
-          <div>
-            <h3 className="font-bold text-lg mb-4">Quick Links</h3>
-            <ul className="space-y-2">
-              {quickLinks.map(link => (
+const Footer = () => (
+  <footer className="bg-deep px-6 pt-16 pb-8 font-sans text-white">
+    <div className="mx-auto flex max-w-7xl flex-col gap-12">
+      <div className="grid gap-10 md:grid-cols-3 lg:grid-cols-[1.4fr_repeat(4,1fr)]">
+        {/* Brand + contact */}
+        <div className="flex flex-col gap-4 md:col-span-3 lg:col-span-1">
+          <Link to="/">
+            <img src={logoDark} alt="CuriousLab Academy" className="h-8" />
+          </Link>
+          <p className="text-sm leading-relaxed text-white/80">
+            Real science, live teachers and lessons built around your child's curriculum.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {socialLinks.map((s) => (
+              <SmartLink
+                key={s.label}
+                to={s.href}
+                aria-label={s.label}
+                className="rounded-full bg-white/10 p-2.5 transition-colors hover:bg-white/20 hover:text-secondary"
+              >
+                {s.icon}
+              </SmartLink>
+            ))}
+          </div>
+          <div className="space-y-2 text-sm text-white/80">
+            <a href="mailto:mercy@curiouslabacademy.com" className="flex items-center gap-2 hover:text-secondary">
+              <Mail size={16} aria-hidden="true" /> mercy@curiouslabacademy.com
+            </a>
+            <a href="tel:+2348153010297" className="flex items-center gap-2 hover:text-secondary">
+              <Phone size={16} aria-hidden="true" /> +234 815-301-0297
+            </a>
+          </div>
+        </div>
+
+        {columns.map((col) => (
+          <div key={col.heading}>
+            <h3 className="mb-4 text-lg font-bold">{col.heading}</h3>
+            <ul className="space-y-2.5">
+              {col.links.map((link) => (
                 <li key={link.title}>
-                  <Link to={link.href} className="hover:text-primary dark:hover:text-secondary transition-colors">
+                  <SmartLink to={link.href} className="text-white/80 transition-colors hover:text-secondary">
                     {link.title}
-                  </Link>
+                  </SmartLink>
                 </li>
               ))}
             </ul>
           </div>
-
-          {/* Column 3: Programs */}
-          <div>
-            <h3 className="font-bold text-lg mb-4">Our Products</h3>
-            <ul className="space-y-2">
-              <li>
-                <Link 
-                  to="/abacus-learning" 
-                  className="hover:text-primary dark:hover:text-secondary transition-colors text-sm block"
-                >
-                  Ms. Abacus
-                </Link>
-              </li>
-              {/* Add other programs here as direct links when needed */}
-              { <li>
-                <Link to="/readlab" className="hover:text-primary dark:hover:text-secondary transition-colors text-sm block">
-                  ReadLab
-                </Link>
-              </li> }
-              { <li>
-                <Link to="/science-hub" className="hover:text-primary dark:hover:text-secondary transition-colors text-sm block">
-                  Science Hub
-                </Link>
-              </li> }
-               { <li>
-                <Link to="/thinklab" className="hover:text-primary dark:hover:text-secondary transition-colors text-sm block">
-                  ThinkLab (Critical Thinking & Logic)
-                </Link>
-              </li> }
-            </ul>
-          </div>
-
-          {/* Column 4: Connect With Us */}
-          <div>
-            <h3 className="font-bold text-lg mb-4">Connect With Us</h3>
-            <div className="flex space-x-4 mb-6">
-              {socialLinks.map(social => (
-                <a 
-                  key={social.label} 
-                  href={social.href} 
-                  aria-label={social.label}
-                  className="p-2 rounded-full bg-bg hover:text-primary dark:hover:text-secondary transition-colors"
-                >
-                  {social.icon}
-                </a>
-              ))}
-            </div>
-            <div className="space-y-2 text-sm">
-              <p className="flex items-center">
-                <Mail size={16} className="mr-2 flex-shrink-0" /> mercy@curiouslabacademy.com
-              </p>
-              <p className="flex items-center">
-                <Phone size={16} className="mr-2 flex-shrink-0" /> +234 815-301-0297
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Footer Bottom */}
-        <div className="mt-10 pt-6 border-t border-black/10 dark:border-white/10 text-center text-sm">
-          <p>&copy; {new Date().getFullYear()} Powered by CuriousLab Ltd. All rights reserved.</p>
-        </div>
+        ))}
       </div>
-    </footer>
-  );
-};
+
+      <div className="flex flex-wrap justify-between gap-3 border-t border-white/15 pt-6 text-sm text-white/70">
+        <p>&copy; {new Date().getFullYear()} CuriousLab Ltd. All rights reserved.</p>
+        <p>[Child-safety line, e.g. "Every class is with a vetted CuriousLab teacher."]</p>
+      </div>
+    </div>
+  </footer>
+);
 
 export default Footer;

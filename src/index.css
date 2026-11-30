@@ -1,34 +1,52 @@
 /* src/index.css */
 
+/* Fonts for the new homepage (must come before the Tailwind import) */
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;500;600;700;800&display=swap");
+
 @import "tailwindcss";
 
-/* Set up the dark variant to trigger when `.dark` class is on <html> (or another root) */
+/* Dark variant triggers when `.dark` is on <html> */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Define theme tokens (CSS variables) */
+/* Theme tokens (each becomes a Tailwind utility, e.g. bg-brand, text-muted) */
 @theme {
+  /* Fonts: font-sans is the default body font, font-display is for headings */
+  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+
+  /* Your existing brand colours (unchanged) */
   --color-primary: #4A90E2;
   --color-secondary: #FFDE21;
 
-  /* Light mode defaults */
+  /* Your existing light-mode defaults (unchanged) */
   --color-bg: #ffffff;
   --color-text: #2d3748;
   --color-card-bg: #f7fafc;
 
-  /* Dark mode defaults (fallbacks or "unmoved" values) */
+  /* New tokens for the homepage */
+  --color-brand: #1E5BB0;   /* deeper blue: buttons and panels with white text */
+  --color-ink: #14213D;     /* navy: text on yellow; never changes in dark mode */
+  --color-deep: #14213D;    /* navy backgrounds: offer card, footer */
+  --color-soft: #EEF5FD;    /* pale blue section backgrounds */
+  --color-muted: #4A5872;   /* secondary text */
+  --color-line: #E3EAF3;    /* borders */
 }
 
-/* Override variables when `.dark` selector is present */
+/* Dark mode overrides */
 @layer theme {
   .dark {
     --color-bg: #1a202c;
     --color-text: #f7fafc;
     --color-card-bg: #2d3748;
+
+    --color-brand: #2F6FC4;
+    --color-deep: #0F1626;
+    --color-soft: #1F2A3C;
+    --color-muted: #A9B4C6;
+    --color-line: #3A4556;
   }
 }
 
-/* (optional) Use the variables in your CSS utility classes or define custom utilities using them */
-/* For example: */
 body {
   background-color: var(--color-bg);
   color: var(--color-text);
@@ -36,8 +54,20 @@ body {
 .card {
   background-color: var(--color-card-bg);
 }
-/* Add this to your index.css */
 .bg-bg { background-color: var(--color-bg); }
 .text-text { color: var(--color-text); }
 .bg-card-bg { background-color: var(--color-card-bg); }
 
+/* Smooth scrolling for on-page links like /#curriculum */
+html { scroll-behavior: smooth; }
+
+/* Reviews slider (moved here from the old <style jsx> block) */
+.reviews-slider { padding-bottom: 3.5rem; }
+.reviews-slider .swiper-pagination-bullet {
+  width: 12px;
+  height: 12px;
+  background: transparent;
+  border: 2px solid var(--color-ink);
+  opacity: 1;
+}
+.reviews-slider .swiper-pagination-bullet-active { background: var(--color-ink); }

@@ -29,6 +29,7 @@ import VirtualHeartRatePage from './pages/VirtualHeartRatePage';
 import VirtualFoodWebPage from './pages/VirtualFoodWebPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import TermsOfServicePage from './pages/TermsOfServicePage';
+import WhatsAppButton from './components/WhatsAppButton';
 
 // Define the App ID (must match the ID used in your Firestore rules)
 const APP_ID = 'curiouslab-academy'; 
@@ -226,6 +227,7 @@ function App() {
         </Routes>
       </main>
       <Footer /> 
+       <WhatsAppButton />
     </div>
   );
 }

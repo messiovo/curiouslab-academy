@@ -1,193 +1,335 @@
 // src/components/Navbar.jsx
 import React, { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sun, Moon, Menu, X, ChevronDown } from 'lucide-react';
+import SmartLink from './SmartLink';
+import { LINKS } from '../data/siteLinks';
 
-// 1. Import your logo files
 import logoLight from '../assets/images/logo-light.svg';
 import logoDark from '../assets/images/logo-dark.svg';
 
-// 2. Restructured Data
-const mainNavLinks = [
-  { title: 'Home', href: '/' },
-  { title: 'Courses', href: '/courses' },
-  { title: 'About', href: '/about' },
-  { title: 'Contact', href: '/contact' },
+// ---- Menu data -------------------------------------------------------------
+
+const freeLinks = [
+  { title: 'Virtual Microscope', desc: 'Look at cells, leaves and more. No sign-up.', href: LINKS.microscope },
+  { title: 'Math Challenges', desc: 'Practice that goes with our YouTube math cartoons', href: LINKS.mathChallenges },
+  { title: 'Watch on YouTube', desc: 'Place value, hundreds, tens and ones', href: LINKS.youtube },
 ];
 
-const exploreLinks = [
-  { title: 'Science Hub', href: '/science-hub' }, // Point this to your new Science Hub page
-  { title: 'Free Resources', href: '/free-resources' },
-  { title: 'Ms. Abacus', href: '/abacus-learning' },
+const subjectGroups = [
+  {
+    heading: 'Science',
+    links: [
+      { title: 'Science Club (ages 6–11)', href: LINKS.scienceClub },
+      { title: 'GCSE Science (Years 10–11)', href: LINKS.gcseScience },
+      { title: 'General Knowledge', href: LINKS.generalKnowledge },
+    ],
+  },
+  {
+    heading: 'Math',
+    links: [
+      { title: 'One-on-one Math tutoring', href: LINKS.mathTutoring },
+      { title: 'Ms. Abacus (abacus mental math)', href: LINKS.msAbacus },
+    ],
+  },
+  {
+    heading: 'English & more',
+    links: [
+      { title: 'English Express', href: LINKS.englishExpress },
+      { title: 'Other classes', href: LINKS.otherClasses },
+    ],
+  },
+];
+
+const plainLinks = [
+  { title: 'Curriculum', href: LINKS.curriculum },
+  { title: 'About', href: LINKS.about },
 ];
 
 const mobileMenuVariants = {
-  open: { opacity: 1, y: 0, transition: { staggerChildren: 0.07, delayChildren: 0.2 } },
-  closed: { opacity: 0, y: "-20px", transition: { staggerChildren: 0.05, staggerDirection: -1 } },
+  open: { opacity: 1, y: 0, transition: { staggerChildren: 0.05, delayChildren: 0.1 } },
+  closed: { opacity: 0, y: '-20px', transition: { staggerChildren: 0.03, staggerDirection: -1 } },
+};
+const menuItemVariants = {
+  open: { y: 0, opacity: 1, transition: { ease: 'easeOut' } },
+  closed: { y: 20, opacity: 0, transition: { ease: 'easeIn' } },
 };
 
-const menuItemVariants = {
-  open: { y: 0, opacity: 1, transition: { ease: "easeOut" } },
-  closed: { y: 20, opacity: 0, transition: { ease: "easeIn" } },
+// ---- Dark mode that remembers the choice -----------------------------------
+
+const getInitialDark = () => {
+  try {
+    const saved = localStorage.getItem('theme');
+    if (saved) return saved === 'dark';
+  } catch (e) {
+    /* storage blocked: fall through */
+  }
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
 };
+
+// ---- Component -------------------------------------------------------------
+
+const navLinkClass =
+  'rounded-md px-3 py-2 font-semibold text-text transition-colors hover:text-brand dark:hover:text-secondary';
 
 const Navbar = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isDarkMode, setIsDarkMode] = useState(false);
-  const [isExploreOpen, setIsExploreOpen] = useState(false);
-  const dropdownRef = useRef(null);
+  const [isDarkMode, setIsDarkMode] = useState(getInitialDark);
+  const [openMenu, setOpenMenu] = useState(null); // 'free' | 'subjects' | null
+  const menusRef = useRef(null);
+  const location = useLocation();
 
-  // Close dropdown when clicking outside
+  // Apply and remember the theme
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsExploreOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  useEffect(() => {
-    if (isDarkMode) document.documentElement.classList.add('dark');
-    else document.documentElement.classList.remove('dark');
+    document.documentElement.classList.toggle('dark', isDarkMode);
+    try {
+      localStorage.setItem('theme', isDarkMode ? 'dark' : 'light');
+    } catch (e) {
+      /* ignore */
+    }
   }, [isDarkMode]);
 
-  const toggleMobileMenu = () => {
-    setIsMobileMenuOpen(!isMobileMenuOpen);
+  // Close menus when clicking outside or pressing Escape
+  useEffect(() => {
+    const onClick = (e) => {
+      if (menusRef.current && !menusRef.current.contains(e.target)) setOpenMenu(null);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setOpenMenu(null);
+        setIsMobileMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onClick);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
+  // Close everything when the page changes
+  useEffect(() => {
+    setOpenMenu(null);
+    setIsMobileMenuOpen(false);
+  }, [location.pathname, location.hash]);
+
+  const toggleMenu = (name) => setOpenMenu((current) => (current === name ? null : name));
+
+  const dropdownMotion = {
+    initial: { opacity: 0, y: 10 },
+    animate: { opacity: 1, y: 0 },
+    exit: { opacity: 0, y: 10 },
+    transition: { duration: 0.18 },
   };
 
-  const toggleDarkMode = () => setIsDarkMode(!isDarkMode);
-
   return (
-    <header className="bg-bg text-text sticky top-0 z-50 shadow-md">
-      <div className="container mx-auto px-6 h-20 flex justify-between items-center">
+    <header className="sticky top-0 z-50 bg-bg font-sans text-text shadow-md">
+      {/* Announcement bar */}
+      <div className="bg-secondary px-6 py-2.5 text-center text-sm font-semibold text-ink md:text-base">
+        The CuriousLab Science Club opens in March 2027. Join free for the whole of March. Families in
+        Nigeria &amp; the UK.{' '}
+        <SmartLink to="/#club" className="underline">
+          See the offer
+        </SmartLink>
+      </div>
+
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-6 px-6">
         {/* Logo */}
-        <Link to="/">
-          <img src={logoLight} alt="CuriousLab Academy Logo" className="h-8 block dark:hidden" />
-          <img src={logoDark} alt="CuriousLab Academy Logo" className="h-8 hidden dark:block" />
+        <Link to="/" className="flex-shrink-0">
+          <img src={logoLight} alt="CuriousLab Academy" className="block h-8 dark:hidden" />
+          <img src={logoDark} alt="CuriousLab Academy" className="hidden h-8 dark:block" />
         </Link>
 
-        {/* Desktop Navigation */}
-        <nav className="hidden md:block">
-          <ul className="flex items-center space-x-8">
-            {/* Main Links */}
-            {mainNavLinks.map((link) => (
-              <li key={link.title}>
-                <Link
-                  to={link.href}
-                  className="text-text hover:text-primary dark:hover:text-secondary transition-colors font-medium"
-                >
-                  {link.title}
-                </Link>
-              </li>
-            ))}
+        {/* Desktop navigation */}
+        <nav className="hidden flex-grow lg:block" aria-label="Main">
+          <ul className="flex items-center gap-1" ref={menusRef}>
+            <li>
+              <SmartLink to={LINKS.scienceClub} className={navLinkClass}>
+                Science Club
+              </SmartLink>
+            </li>
 
-            {/* Explore Dropdown */}
-            <li className="relative" ref={dropdownRef}>
+            {/* Free dropdown */}
+            <li className="relative">
               <button
-                onClick={() => setIsExploreOpen(!isExploreOpen)}
-                className="flex items-center space-x-1 text-text hover:text-primary dark:hover:text-secondary transition-colors font-medium focus:outline-none"
+                onClick={() => toggleMenu('free')}
+                aria-expanded={openMenu === 'free'}
+                className={`${navLinkClass} flex items-center gap-1`}
               >
-                <span>Explore</span>
-                <ChevronDown size={16} className={`transition-transform duration-200 ${isExploreOpen ? 'rotate-180' : ''}`} />
+                Free
+                <ChevronDown size={16} className={`transition-transform ${openMenu === 'free' ? 'rotate-180' : ''}`} />
               </button>
-
               <AnimatePresence>
-                {isExploreOpen && (
+                {openMenu === 'free' && (
                   <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 10 }}
-                    transition={{ duration: 0.2 }}
-                    className="absolute left-0 mt-4 w-48 bg-bg border border-gray-200 dark:border-gray-700 rounded-md shadow-lg py-2"
+                    {...dropdownMotion}
+                    className="absolute left-0 mt-3 w-80 rounded-2xl border border-line bg-bg p-2 shadow-xl"
                   >
-                    {exploreLinks.map((link) => (
-                      <Link
+                    {freeLinks.map((link) => (
+                      <SmartLink
                         key={link.title}
                         to={link.href}
-                        onClick={() => setIsExploreOpen(false)}
-                        className="block px-4 py-2 text-text hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-primary transition-colors"
+                        onClick={() => setOpenMenu(null)}
+                        className="block rounded-xl px-4 py-3 transition-colors hover:bg-soft"
                       >
-                        {link.title}
-                      </Link>
+                        <strong className="block">{link.title}</strong>
+                        <span className="text-sm text-muted">{link.desc}</span>
+                      </SmartLink>
                     ))}
                   </motion.div>
                 )}
               </AnimatePresence>
             </li>
+
+            {/* Subjects dropdown */}
+            <li className="relative">
+              <button
+                onClick={() => toggleMenu('subjects')}
+                aria-expanded={openMenu === 'subjects'}
+                className={`${navLinkClass} flex items-center gap-1`}
+              >
+                Subjects
+                <ChevronDown size={16} className={`transition-transform ${openMenu === 'subjects' ? 'rotate-180' : ''}`} />
+              </button>
+              <AnimatePresence>
+                {openMenu === 'subjects' && (
+                  <motion.div
+                    {...dropdownMotion}
+                    className="absolute left-0 mt-3 grid w-[680px] grid-cols-3 gap-4 rounded-2xl border border-line bg-bg p-5 shadow-xl"
+                  >
+                    {subjectGroups.map((group) => (
+                      <div key={group.heading} className="flex flex-col gap-1">
+                        <span className="px-3 pb-1 text-xs font-bold tracking-wider text-brand uppercase dark:text-primary">
+                          {group.heading}
+                        </span>
+                        {group.links.map((link) => (
+                          <SmartLink
+                            key={link.title}
+                            to={link.href}
+                            onClick={() => setOpenMenu(null)}
+                            className="rounded-lg px-3 py-2 font-semibold transition-colors hover:bg-soft"
+                          >
+                            {link.title}
+                          </SmartLink>
+                        ))}
+                      </div>
+                    ))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </li>
+
+            {plainLinks.map((link) => (
+              <li key={link.title}>
+                <SmartLink to={link.href} className={navLinkClass}>
+                  {link.title}
+                </SmartLink>
+              </li>
+            ))}
           </ul>
         </nav>
 
         {/* Actions */}
-        <div className="flex items-center space-x-4">
-          <button onClick={toggleDarkMode} className="p-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setIsDarkMode((d) => !d)}
+            aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="rounded-full p-2.5 hover:bg-black/10 dark:hover:bg-white/10"
+          >
             {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
           </button>
-          <Link to="/enroll" className="hidden md:block bg-secondary text-white py-2 px-5 rounded-md font-semibold hover:opacity-90 transition-opacity">
-            Enroll Now
-          </Link>
-          <button onClick={toggleMobileMenu} className="md:hidden p-2 z-50">
+          <SmartLink to={LINKS.login} className={`${navLinkClass} hidden lg:block`}>
+            Log in
+          </SmartLink>
+          <SmartLink
+            to={LINKS.joinClub}
+            className="hidden rounded-full bg-brand px-5 py-2.5 font-bold text-white transition hover:opacity-90 sm:block"
+          >
+            Join free in March
+          </SmartLink>
+          <button
+            onClick={() => setIsMobileMenuOpen((o) => !o)}
+            aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={isMobileMenuOpen}
+            className="p-2 lg:hidden"
+          >
             {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
         </div>
+      </div>
 
-        {/* Mobile Menu */}
-        <AnimatePresence>
-          {isMobileMenuOpen && (
-            <motion.div
-              initial="closed"
-              animate="open"
-              exit="closed"
-              variants={mobileMenuVariants}
-              className="md:hidden absolute top-full left-0 w-full bg-bg shadow-lg border-t border-black/10 dark:border-white/10"
-            >
-              <nav className="p-6">
-                <ul className="flex flex-col space-y-5">
-                  {/* Mobile Main Links */}
-                  {mainNavLinks.map((link) => (
-                    <motion.li key={link.title} variants={menuItemVariants}>
-                      <Link
-                        to={link.href}
-                        onClick={toggleMobileMenu}
-                        className="text-text hover:text-primary dark:hover:text-secondary transition-colors font-medium block"
-                      >
-                        {link.title}
-                      </Link>
-                    </motion.li>
-                  ))}
+      {/* Mobile menu */}
+      <AnimatePresence>
+        {isMobileMenuOpen && (
+          <motion.div
+            initial="closed"
+            animate="open"
+            exit="closed"
+            variants={mobileMenuVariants}
+            className="absolute top-full left-0 max-h-[80vh] w-full overflow-y-auto border-t border-line bg-bg shadow-lg lg:hidden"
+          >
+            <nav className="p-6" aria-label="Mobile">
+              <ul className="flex flex-col gap-5">
+                <motion.li variants={menuItemVariants}>
+                  <SmartLink to={LINKS.scienceClub} className="block text-lg font-bold">
+                    Science Club
+                  </SmartLink>
+                </motion.li>
 
-                  {/* Mobile Explore Section (Simplified for mobile) */}
-                  <motion.li variants={menuItemVariants} className="pt-2">
-                    <span className="text-gray-500 dark:text-gray-400 font-semibold uppercase text-xs tracking-wider">Explore</span>
-                    <ul className="mt-3 flex flex-col space-y-3 pl-4 border-l-2 border-gray-200 dark:border-gray-700">
-                      {exploreLinks.map((link) => (
+                <motion.li variants={menuItemVariants}>
+                  <span className="text-xs font-bold tracking-wider text-muted uppercase">Free</span>
+                  <ul className="mt-3 flex flex-col gap-3 border-l-2 border-line pl-4">
+                    {freeLinks.map((link) => (
+                      <li key={link.title}>
+                        <SmartLink to={link.href} className="block font-semibold">
+                          {link.title}
+                        </SmartLink>
+                      </li>
+                    ))}
+                  </ul>
+                </motion.li>
+
+                {subjectGroups.map((group) => (
+                  <motion.li key={group.heading} variants={menuItemVariants}>
+                    <span className="text-xs font-bold tracking-wider text-muted uppercase">{group.heading}</span>
+                    <ul className="mt-3 flex flex-col gap-3 border-l-2 border-line pl-4">
+                      {group.links.map((link) => (
                         <li key={link.title}>
-                          <Link
-                            to={link.href}
-                            onClick={toggleMobileMenu}
-                            className="text-text hover:text-primary dark:hover:text-secondary transition-colors font-medium block"
-                          >
+                          <SmartLink to={link.href} className="block font-semibold">
                             {link.title}
-                          </Link>
+                          </SmartLink>
                         </li>
                       ))}
                     </ul>
                   </motion.li>
+                ))}
 
-                  {/* Mobile Enroll Button */}
-                  <motion.li variants={menuItemVariants} className="pt-4">
-                    <Link to="/enroll" onClick={toggleMobileMenu} className="bg-primary text-white text-center w-full block py-2 px-5 rounded-md font-semibold hover:opacity-90 transition-opacity">
-                      Enroll Now
-                    </Link>
+                {plainLinks.map((link) => (
+                  <motion.li key={link.title} variants={menuItemVariants}>
+                    <SmartLink to={link.href} className="block text-lg font-bold">
+                      {link.title}
+                    </SmartLink>
                   </motion.li>
-                </ul>
-              </nav>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
+                ))}
+
+                <motion.li variants={menuItemVariants} className="flex flex-col gap-3 pt-2">
+                  <SmartLink
+                    to={LINKS.joinClub}
+                    className="block rounded-full bg-brand py-3 text-center font-bold text-white"
+                  >
+                    Join free in March
+                  </SmartLink>
+                  <SmartLink to={LINKS.login} className="block py-2 text-center font-semibold">
+                    Log in
+                  </SmartLink>
+                </motion.li>
+              </ul>
+            </nav>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 };
