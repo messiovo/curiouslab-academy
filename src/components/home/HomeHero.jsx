@@ -90,7 +90,7 @@ const HeroShapes = () => (
 const HomeHero = () => (
   <section className="mx-auto grid max-w-7xl items-center gap-12 px-6 pt-14 pb-16 md:pt-20 lg:grid-cols-2">
     {/* Text */}
-    <div className="flex flex-col gap-6">
+    <div className="order-2 flex flex-col gap-6 lg:order-1">
       <span className="self-start rounded-full bg-soft px-4 py-2 text-sm font-bold text-brand dark:text-primary">
         Live Science Club · Ages 6–11
       </span>
@@ -124,7 +124,9 @@ const HomeHero = () => (
     </div>
 
     {/* Science-shaped photos */}
-    <HeroShapes />
+     <div className="order-1 lg:order-2">
+      <HeroShapes />
+    </div>
   </section>
 );
 
