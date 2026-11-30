@@ -111,7 +111,7 @@ export const PROGRAMMES = [
   {
     title: 'One-on-one Math',
     tag: 'Your curriculum',
-    sub: "From early years to Year 11, following your child's school.",
+    sub: "From early years to Year 11. Whether your child needs help keeping up with schoolwork or strengthening their foundations, we tailor lessons to their learning needs.",
     stats: [
       { value: 'All', label: 'Years' },
       { value: '1:1', label: 'Format' },
@@ -155,7 +155,7 @@ export const PROGRAMMES = [
 // ---- Teachers -------------------------------------------------------------
 
 export const TEACHER_VETTING =
-  '[How you choose teachers, e.g. "Every CuriousLab teacher is interviewed and teaches a trial lesson before they meet your child."]';
+  'Our educators make learning meaningful through engaging lessons, clear explanations and encouragement. Every child is given the opportunity to ask questions, explore ideas and learn at their own pace.';
 
 // bio: leave as '' to hide it until it's written. photo: null shows a placeholder.
 export const TEACHERS = [
