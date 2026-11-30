@@ -428,7 +428,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 4px solid 
 
   function show(id) {
     ['units', 'map', 'act', 'done', 'cert'].forEach(function (s) { $(s).hidden = s !== id; });
-    $('nav').hidden = id === 'units';
+    $('nav').hidden = id === 'units' || (id === 'map' && EMBED_UNIT);
     $('nav').textContent = id === 'map' ? '⬅ Units' : '🗺️ Map';
     $('guideRow').hidden = id === 'done' || id === 'cert';
     clearTimeout(roundsTimer);
@@ -1164,17 +1164,36 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 4px solid 
       certSay: 'Congratulations! You are a Little Plant Scientist! You know how a seed grows into a plant!' }
   };
   var UN = UNITS.u1;
+
+  /* ---------- access: which units can be played ----------
+     The CuriousLab website (SciencePlaygroundPage) tells the game who is playing
+     by setting window.__curiouslabPlayground = { member: true|false, locksOn: true|false }.
+     Opened on its own, the game assumes a visitor with locks on.
+     Real protection comes from Firebase; this only controls what the game shows. */
+  var FREE_UNITS = ['u1'];
+  var ACCESS = { member: false, locksOn: true };
+  try { var pa = window.parent && window.parent.__curiouslabPlayground; if (pa) ACCESS = { member: !!pa.member, locksOn: pa.locksOn !== false }; } catch (e) {}
+  function canPlay(uid) { return !!UNITS[uid] && (!ACCESS.locksOn || ACCESS.member || FREE_UNITS.indexOf(uid) !== -1); }
+  /* ?unit=2 opens Unit 2 straight away (used by the website's Play buttons) */
+  var EMBED_UNIT = null;
+  try { var qn = new URLSearchParams(window.location.search).get('unit'); if (qn && UNITS['u' + qn] && canPlay('u' + qn)) EMBED_UNIT = 'u' + qn; } catch (e) {}
+
   function setUnit(id) { UN = UNITS[id]; ACTS = UN.acts; ORDER = UN.order; CERT = UN.cert; DECO = UN.deco; }
   function unitCount(U) { return U.order.filter(function (k) { return S.done[k]; }).length + (S.done[U.certKey] ? 1 : 0); }
   function doneCount() { return ORDER.filter(function (k) { return S.done[k]; }).length; }
   function sceneFor(U) { document.querySelector('.scenebg').style.backgroundImage = U && U.scene ? 'url(' + U.scene + ')' : ''; }
 
   function toUnits() {
+    if (EMBED_UNIT) { toMap(EMBED_UNIT); return; }
     show('units'); $('ttl').textContent = 'CuriousLab Play Zone'; cur = null; sceneFor(null);
     var list = $('ulist'); list.innerHTML = '';
     [['u1', '👁️👂👃', 'Unit 1', 'Me and My Senses'], ['u2', '🐔🌳🪨', 'Unit 2', 'Living and Non-living Things'], ['u3', '🫘🌱🌻', 'Unit 3', 'Plants']].forEach(function (u) {
-      var c = h('button', { class: 'ucard open' }, '<span class="uico" aria-hidden="true">' + u[1] + '</span><span class="un">' + u[2] + '</span><h3>' + u[3] + '</h3><small>' + unitCount(UNITS[u[0]]) + ' of 6 missions finished</small><span class="go">Play ▶</span>');
-      c.addEventListener('click', function () { sfx('pop'); toMap(u[0]); });
+      var ok = canPlay(u[0]);
+      var c = h('button', { class: 'ucard ' + (ok ? 'open' : 'soon') }, '<span class="uico" aria-hidden="true">' + u[1] + '</span><span class="un">' + u[2] + '</span><h3>' + u[3] + '</h3><small>' + (ok ? unitCount(UNITS[u[0]]) + ' of 6 missions finished' : 'For Science Club members') + '</small><span class="go">' + (ok ? 'Play ▶' : '🔒 Locked') + '</span>');
+      c.addEventListener('click', function () {
+        if (!ok) { sfx('no'); setSay('This adventure is for Science Club members. Ask a grown-up to join the club!', 'think', 'maya'); return; }
+        sfx('pop'); toMap(u[0]);
+      });
       list.appendChild(c);
     });
     setSay('Hi, explorer! I am Maya. Pick a unit to start your adventure!', 'happy', 'maya');
