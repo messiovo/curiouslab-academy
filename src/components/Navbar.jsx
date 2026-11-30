@@ -14,7 +14,7 @@ import logoDark from '../assets/images/logo-dark.svg';
 const hubLinks = [
   { title: 'Science Club', desc: 'Live classes, investigations and community', href: LINKS.scienceClub },
   { title: 'Free Virtual Microscope', desc: 'Explore specimens. No sign-up.', href: LINKS.microscope },
-  { title: 'For Schools', desc: 'STEM programmes and partnerships', href: LINKS.schools, soon: true },
+  { title: 'For Schools', desc: 'STEM programmes and partnerships', href: LINKS.schools },
 ];
 
 const freeLinks = [

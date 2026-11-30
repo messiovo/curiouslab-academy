@@ -31,6 +31,7 @@ import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import TermsOfServicePage from './pages/TermsOfServicePage';
 import WhatsAppButton from './components/WhatsAppButton';
 import VideosPage from './pages/VideosPage';
+import ForSchoolsPage from './pages/ForSchoolsPage';
 
 // Define the App ID (must match the ID used in your Firestore rules)
 const APP_ID = 'curiouslab-academy'; 
@@ -181,6 +182,7 @@ function App() {
            <Route path="/virtual-science-lab/food-web" element={<VirtualFoodWebPage />} />
           <Route path="/free-resources" element={<FreeResourcesPage />} />
           <Route path="/videos" element={<VideosPage />} />
+          <Route path="/for-schools" element={<ForSchoolsPage />} />
           <Route path="/careers" element={<CareerPage />} />
           
             

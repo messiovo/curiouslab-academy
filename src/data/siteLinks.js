@@ -41,7 +41,7 @@ export const LINKS = {
   whatsappMessage: "Hello CuriousLab, I'd like to know more about your classes.",
 
   // Footer
-  schools: '/contact', // TODO: "For Schools (coming soon)" page
+  schools: '/for-schools', // TODO: "For Schools (coming soon)" page
   privacy: '/privacy-policy',
   terms: '/terms-of-service',
   childSafety: '/privacy-policy', // TODO: child-safety page

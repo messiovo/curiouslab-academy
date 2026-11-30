@@ -56,7 +56,7 @@ const columns = [
       { title: 'Virtual microscope', href: LINKS.microscope },
       { title: 'Math challenges', href: LINKS.mathChallenges },
       { title: 'Watch on YouTube', href: LINKS.youtube },
-      { title: 'For Schools (coming soon)', href: LINKS.schools },
+      { title: 'For Schools', href: LINKS.schools },
     ],
   },
   {
