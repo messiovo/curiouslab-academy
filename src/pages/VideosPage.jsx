@@ -327,7 +327,7 @@ const VideosPage = () => {
               Loved the videos? Learn live with us.
             </h2>
             <p className="text-lg leading-relaxed">
-              Subscribe for new episodes, or join the Science Club for live Saturday classes, free in March.
+             Subscribe for new episodes, join the Science Club for live Saturday classes (free in March), or book one-on-one lessons built around your child's school curriculum.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -344,6 +344,12 @@ const VideosPage = () => {
               className="flex items-center gap-2 rounded-full bg-ink px-6 py-4 text-lg font-extrabold text-white transition hover:opacity-90"
             >
               Join free in March <ArrowRight size={20} aria-hidden="true" />
+            </SmartLink>
+                        <SmartLink
+              to={LINKS.tutoring}
+              className="rounded-full border-2 border-ink bg-white px-6 py-4 text-lg font-extrabold text-ink transition hover:bg-ink/5"
+            >
+              Book one-on-one lessons
             </SmartLink>
           </div>
         </div>
