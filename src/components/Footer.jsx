@@ -121,7 +121,7 @@ const Footer = () => (
 
       <div className="flex flex-wrap justify-between gap-3 border-t border-white/15 pt-6 text-sm text-white/70">
         <p>&copy; {new Date().getFullYear()} CuriousLab Ltd. All rights reserved.</p>
-        <p>[Child-safety line, e.g. "Every class is with a vetted CuriousLab teacher."]</p>
+        <p>Safe, guided learning in every CuriousLab class.</p>
       </div>
     </div>
   </footer>
