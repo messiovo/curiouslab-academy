@@ -17,7 +17,7 @@ export const LINKS = {
   // Free
   microscope: '/virtual-science-lab/microscope',
   mathChallenges: '/free-resources',
-  youtube: '#', // TODO: paste your YouTube channel URL
+  youtube: '/videos', 
 
   // Subjects
   generalKnowledge: '/science-hub', // part of the Science Club
