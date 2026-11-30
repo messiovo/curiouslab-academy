@@ -142,7 +142,7 @@ export const PROGRAMMES = [
     sub: 'Abacus mental math, level by level, starting with place value.',
     stats: [
       { value: '5+', label: 'Ages' },
-      { value: 'Online', label: 'Format' },
+      { value: '1:1 / Group', label: 'Format' },
       { value: '₦20k', label: 'Per month' },
     ],
     image: abacusCardPhoto,
