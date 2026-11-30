@@ -16,7 +16,7 @@ import abacusCardPhoto from '../assets/images/home/card-abacus.webp';
 
 export const CLUB = {
   launchMonth: 'March 2027',
-  monthlyPrice: '₦10,000',
+  monthlyPrice: '₦15,000',
   classTime: '3:00 pm Nigeria (WAT) / 2:00 pm UK',
   clockNote: 'From 28 March, UK clocks go forward, so the class is at 3:00 pm in the UK too.',
 };
@@ -101,7 +101,7 @@ export const PROGRAMMES = [
     stats: [
       { value: '6–11', label: 'Ages' },
       { value: 'Group', label: 'Format' },
-      { value: '₦10k', label: 'Per month' },
+      { value: '₦15k', label: 'Per month' },
     ],
     image: clubCardPhoto,
     imageLabel: 'Photo: a Science Club class',

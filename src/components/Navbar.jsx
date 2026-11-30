@@ -11,8 +11,13 @@ import logoDark from '../assets/images/logo-dark.svg';
 
 // ---- Menu data -------------------------------------------------------------
 
+const hubLinks = [
+  { title: 'Science Club', desc: 'Live classes, investigations and community', href: LINKS.scienceClub },
+  { title: 'Free Virtual Microscope', desc: 'Explore specimens. No sign-up.', href: LINKS.microscope },
+  { title: 'For Schools', desc: 'STEM programmes and partnerships', href: LINKS.schools, soon: true },
+];
+
 const freeLinks = [
-  { title: 'Virtual Microscope', desc: 'Look at cells, leaves and more. No sign-up.', href: LINKS.microscope },
   { title: 'Math Challenges', desc: 'Practice that goes with our YouTube math cartoons', href: LINKS.mathChallenges },
   { title: 'Watch on YouTube', desc: 'Place value, hundreds, tens and ones', href: LINKS.youtube },
 ];
@@ -76,7 +81,7 @@ const navLinkClass =
 const Navbar = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(getInitialDark);
-  const [openMenu, setOpenMenu] = useState(null); // 'free' | 'subjects' | null
+  const [openMenu, setOpenMenu] = useState(null); // 'hub' | 'free' | 'subjects' | null
   const menusRef = useRef(null);
   const location = useLocation();
 
@@ -145,10 +150,43 @@ const Navbar = () => {
         {/* Desktop navigation */}
         <nav className="hidden flex-grow lg:block" aria-label="Main">
           <ul className="flex items-center gap-1" ref={menusRef}>
-            <li>
-              <SmartLink to={LINKS.scienceClub} className={navLinkClass}>
-                Science Club
-              </SmartLink>
+            {/* Science Hub dropdown */}
+            <li className="relative">
+              <button
+                onClick={() => toggleMenu('hub')}
+                aria-expanded={openMenu === 'hub'}
+                className={`${navLinkClass} flex items-center gap-1`}
+              >
+                Science Hub
+                <ChevronDown size={16} className={`transition-transform ${openMenu === 'hub' ? 'rotate-180' : ''}`} />
+              </button>
+              <AnimatePresence>
+                {openMenu === 'hub' && (
+                  <motion.div
+                    {...dropdownMotion}
+                    className="absolute left-0 mt-3 w-96 rounded-2xl border border-line bg-bg p-2 shadow-xl"
+                  >
+                    {hubLinks.map((link) => (
+                      <SmartLink
+                        key={link.title}
+                        to={link.href}
+                        onClick={() => setOpenMenu(null)}
+                        className="block rounded-xl px-4 py-3 transition-colors hover:bg-soft"
+                      >
+                        <strong className="flex items-center gap-2">
+                          {link.title}
+                          {link.soon && (
+                            <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-bold text-ink">
+                              Coming soon
+                            </span>
+                          )}
+                        </strong>
+                        <span className="text-sm text-muted">{link.desc}</span>
+                      </SmartLink>
+                    ))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </li>
 
             {/* Free dropdown */}
@@ -273,9 +311,21 @@ const Navbar = () => {
             <nav className="p-6" aria-label="Mobile">
               <ul className="flex flex-col gap-5">
                 <motion.li variants={menuItemVariants}>
-                  <SmartLink to={LINKS.scienceClub} className="block text-lg font-bold">
-                    Science Club
-                  </SmartLink>
+                  <span className="text-xs font-bold tracking-wider text-muted uppercase">Science Hub</span>
+                  <ul className="mt-3 flex flex-col gap-3 border-l-2 border-line pl-4">
+                    {hubLinks.map((link) => (
+                      <li key={link.title}>
+                        <SmartLink to={link.href} className="flex items-center gap-2 font-semibold">
+                          {link.title}
+                          {link.soon && (
+                            <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-bold text-ink">
+                              Coming soon
+                            </span>
+                          )}
+                        </SmartLink>
+                      </li>
+                    ))}
+                  </ul>
                 </motion.li>
 
                 <motion.li variants={menuItemVariants}>
