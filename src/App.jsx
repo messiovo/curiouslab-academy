@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Routes, Route, useNavigate } from 'react-router-dom';
+import { Routes, Route, useNavigate,  Navigate } from 'react-router-dom';
 import { auth, db } from './firebase/firebase'; 
 import { onAuthStateChange } from './auth/authService'; 
 import { getUserProgress } from './auth/userProgress'; 
@@ -28,6 +28,8 @@ import ScienceHub from './pages/ScienceHub';
 import VirtualScienceLab from './pages/VirtualScienceLab';
 import VirtualMicroscopePage from './pages/VirtualMicroscopePage';
 import VirtualHeartRatePage from './pages/VirtualHeartRatePage';
+import BookPage from './pages/BookPage';
+import JoinClubPage from './pages/JoinClubPage';
 import VirtualFoodWebPage from './pages/VirtualFoodWebPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import TermsOfServicePage from './pages/TermsOfServicePage';
@@ -185,7 +187,9 @@ function App() {
            <Route path="/virtual-science-lab/food-web" element={<VirtualFoodWebPage />} />
           <Route path="/free-resources" element={<FreeResourcesPage />} />
            <Route path="/subjects/:subjectId" element={<SubjectPage />} />
-    <Route path="/exam-prep" element={<ExamPrepPage />} />
+          <Route path="/exam-prep" element={<ExamPrepPage />} />
+          <Route path="/book" element={<BookPage />} />
+          <Route path="/join-science-club" element={<JoinClubPage />} />
           <Route path="/videos" element={<VideosPage />} />
           <Route path="/for-schools" element={<ForSchoolsPage />} />
           <Route path="/other-classes" element={<OtherClassesPage />} />
@@ -229,7 +233,7 @@ function App() {
             element={<ComingSoon title="Mind Abacus" />} 
           />
 
-          <Route path="/enroll" element={<EnrollmentPage />} />
+          <Route path="/enroll" element={<Navigate to="/join-science-club" replace />} />
           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
           <Route path="/terms-of-service" element={<TermsOfServicePage />} />
           {/* 404 Catch-all route */}

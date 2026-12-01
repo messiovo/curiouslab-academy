@@ -42,7 +42,7 @@ const SubjectPage = () => {
   const BookButtons = ({ light = false }) => (
     <div className="flex flex-wrap gap-3">
       <SmartLink
-        to={LINKS.tutoring}
+        to={`${LINKS.tutoring}?subject=${s.id}`}
         className={`rounded-full px-6 py-3.5 font-extrabold transition hover:opacity-90 ${
           light ? 'bg-secondary text-ink' : 'bg-brand text-white'
         }`}

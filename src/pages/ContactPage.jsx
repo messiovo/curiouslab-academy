@@ -1,134 +1,154 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Mail, Phone, MapPin, Clock } from 'lucide-react';
+// src/pages/ContactPage.jsx
+// General questions (route: /contact). Bookings and club sign-ups have their own pages.
 
-// Import reusable components
-import Hero from '../components/Hero';
-import CtaSection from '../components/CtaSection';
-import FaqSection from '../components/FaqSection'; 
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Mail, MapPin, Clock, MessageCircle } from 'lucide-react';
+import FormField from '../components/FormField';
+import { sendEnquiry } from '../utils/sendEnquiry';
+import { LINKS } from '../data/siteLinks';
+import contactImg from '../assets/images/contact/contact.webp';
 
-// Import page-specific images
-import contactHeroImage from '../assets/images/support-team.jpg';
-
-// --- Data for the page ---
-const contactDetails = [
-  { icon: <Mail />, title: "Email", lines: ["mercy@curiouslabacademy.com"] },
-  { icon: <Phone />, title: "Phone", lines: ["+234 815 301 0297"] },
-  { icon: <MapPin />, title: "Location", lines: ["Ibeju-Lekki,", "Lagos, Nigeria"] },
-  { icon: <Clock />, title: "Office Hours", lines: ["Mon – Fri: 09:00 – 18:00 (WAT)", "Saturday: 10:00 – 16:00 (WAT)"] },
-];
-
-// --- Main ContactPage Component ---
+const TOPICS = ['General question', 'Fees and payments', 'Technical help', 'Partnerships and schools', 'Something else'];
 
 const ContactPage = () => {
-  const [subject, setSubject] = useState('');
-  const [showDemoFields, setShowDemoFields] = useState(false);
+  const [form, setForm] = useState({ name: '', email: '', topic: TOPICS[0], message: '' });
+  const [errors, setErrors] = useState({});
+  const [sent, setSent] = useState(false);
 
-  useEffect(() => {
-    setShowDemoFields(subject === 'Book a Demo Class');
-  }, [subject]);
-  
-  // Generate Saturday time slots in 24-hour format from 9:00 to 17:00
-  const timeSlots = Array.from({ length: 9 }, (_, i) => {
-    const hour = 9 + i;
-    return `${String(hour).padStart(2, '0')}:00`;
-  });
+  const set = (field) => (e) => {
+    setForm((f) => ({ ...f, [field]: e.target.value }));
+    setErrors((er) => ({ ...er, [field]: undefined }));
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const er = {};
+    if (!form.name.trim()) er.name = 'Enter your name';
+    if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) er.email = 'Enter a valid email address';
+    if (!form.message.trim()) er.message = 'Write your message';
+    setErrors(er);
+    if (Object.keys(er).length) return;
+
+    sendEnquiry({
+      title: `Message: ${form.topic}`,
+      fields: { Name: form.name, Email: form.email, Message: form.message },
+      collection: 'messages',
+      data: form,
+    });
+    setSent(true);
+  };
+
+  const waHref = `https://wa.me/${LINKS.whatsappNumber}?text=${encodeURIComponent('Hello CuriousLab!')}`;
 
   return (
-    <div className="bg-bg text-text">
-      <Hero
-        title="Have Questions? We're Here to Help!"
-        subtitle="Reach out to us for inquiries about our live classes, courses, and schedules."
-        image={contactHeroImage}
-      />
+    <div className="bg-bg font-sans text-text">
+      {/* HERO */}
+      <section className="bg-soft px-6 py-12 md:py-14">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-10">
+          <div className="flex flex-[1_1_420px] flex-col gap-3">
+            <span className="self-start rounded-full bg-white px-3.5 py-1.5 text-xs font-extrabold tracking-widest text-brand">
+              CONTACT US
+            </span>
+            <h1 className="font-display text-5xl leading-none font-extrabold tracking-tight md:text-6xl">We're here to help</h1>
+            <p className="text-lg leading-relaxed text-muted">
+              The quickest way to reach us is WhatsApp. We usually reply the same day.
+            </p>
+          </div>
+          <img
+            src={contactImg}
+            alt="Maya in an online lesson at her laptop"
+            className="w-full max-w-lg flex-[1_1_360px] rounded-[28px] object-cover shadow-lg"
+          />
+        </div>
+      </section>
 
-      <section className="py-20" id="contact-form">
-        <div className="container mx-auto px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-            
-            {/* Contact Details Column */}
-            <div className="space-y-6">
-              <h2 className="text-3xl font-bold">Get in Touch</h2>
-              {contactDetails.map(item => (
-                <div key={item.title} className="flex items-start gap-4">
-                  <div className="text-primary mt-1">{item.icon}</div>
-                  <div>
-                    <h3 className="font-bold text-lg">{item.title}</h3>
-                    {item.lines.map(line => <p key={line} className="text-text/80">{line}</p>)}
-                  </div>
-                </div>
-              ))}
+      <main className="mx-auto flex max-w-6xl flex-wrap gap-7 px-6 py-12 pb-20">
+        {/* Details */}
+        <div className="flex flex-[1_1_320px] flex-col gap-4">
+          <a
+            href={waHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-4 rounded-3xl bg-[#25D366] p-5 text-white transition hover:opacity-90"
+          >
+            <MessageCircle size={32} aria-hidden="true" />
+            <span>
+              <strong className="block text-xl">Chat on WhatsApp</strong>
+              +234 815 301 0297
+            </span>
+          </a>
+          <div className="flex flex-col gap-4 rounded-3xl border-2 border-line p-5">
+            <div className="flex gap-3">
+              <Mail size={20} className="mt-1 flex-shrink-0 text-brand dark:text-primary" aria-hidden="true" />
+              <div>
+                <strong className="block">Email</strong>
+                <a href="mailto:mercy@curiouslabacademy.com" className="text-brand underline dark:text-primary">
+                  mercy@curiouslabacademy.com
+                </a>
+              </div>
             </div>
-
-            {/* Contact Form Column */}
-            <div className="bg-card-bg p-8 rounded-lg shadow-lg">
-              <h2 className="text-3xl font-bold mb-6">Send Us a Message</h2>
-              {/* Form now submits to the specified email address using a mailto action */}
-              <form 
-                action="mailto:mercy@curiouslabacademy.com" 
-                method="post" 
-                encType="text/plain"
-                className="space-y-6"
-              >
-                <div>
-                  <label htmlFor="name" className="block text-sm font-medium mb-1">Your Name</label>
-                  <input type="text" id="name" name="name" className="w-full p-3 rounded-md bg-bg border border-black/10 dark:border-white/10" required />
-                </div>
-                <div>
-                  <label htmlFor="email" className="block text-sm font-medium mb-1">Email Address</label>
-                  <input type="email" id="email" name="email" className="w-full p-3 rounded-md bg-bg border border-black/10 dark:border-white/10" required />
-                </div>
-                <div>
-                  <label htmlFor="subject" className="block text-sm font-medium mb-1">Subject</label>
-                  <select id="subject" name="subject" value={subject} onChange={(e) => setSubject(e.target.value)} className="w-full p-3 rounded-md bg-bg border border-black/10 dark:border-white/10" required>
-                    <option value="">Select a subject</option>
-                    <option value="General Inquiry">General Inquiry</option>
-                    <option value="Course Information">Course Information</option>
-                    <option value="Book a Demo Class">Book a Demo Class</option>
-                    <option value="Technical Support">Technical Support</option>
-                  </select>
-                </div>
-                
-                <AnimatePresence>
-                  {showDemoFields && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: 'auto' }}
-                      exit={{ opacity: 0, height: 0 }}
-                      className="overflow-hidden"
-                    >
-                      <div className="bg-primary/10 p-4 rounded-md">
-                        <label htmlFor="demo-time" className="block text-sm font-medium mb-1">Select a time for this Saturday</label>
-                        <select id="demo-time" name="demo-time" className="w-full p-3 rounded-md bg-bg border border-black/10 dark:border-white/10" required>
-                          <option value="">Select a time slot</option>
-                          {timeSlots.map(time => <option key={time} value={time}>{time}</option>)}
-                        </select>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-
-                <div>
-                  <label htmlFor="message" className="block text-sm font-medium mb-1">Your Message</label>
-                  <textarea id="message" name="message" rows="5" className="w-full p-3 rounded-md bg-bg border border-black/10 dark:border-white/10" required></textarea>
-                </div>
-                <button type="submit" className="w-full bg-primary text-white py-3 rounded-md font-semibold hover:opacity-90 transition-opacity">Send Message</button>
-              </form>
+            <div className="flex gap-3">
+              <MapPin size={20} className="mt-1 flex-shrink-0 text-brand dark:text-primary" aria-hidden="true" />
+              <div>
+                <strong className="block">Based in</strong>
+                Ibeju-Lekki, Lagos, Nigeria. Teaching families online worldwide.
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <Clock size={20} className="mt-1 flex-shrink-0 text-brand dark:text-primary" aria-hidden="true" />
+              <div>
+                <strong className="block">Office hours (WAT)</strong>
+                Mon–Fri 09:00–18:00 · Sat 10:00–16:00
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-col gap-3 rounded-3xl bg-secondary p-5 text-ink">
+            <strong className="text-lg">Looking to start lessons?</strong>
+            <div className="flex flex-wrap gap-2">
+              <Link to={LINKS.tutoring} className="rounded-full bg-brand px-4 py-2.5 font-extrabold text-white">
+                Book a lesson
+              </Link>
+              <Link to={LINKS.joinClub} className="rounded-full bg-ink px-4 py-2.5 font-extrabold text-white">
+                Join the Science Club
+              </Link>
             </div>
           </div>
         </div>
-      </section>
-      
-      {/* Use the new reusable FAQ component */}
-      <FaqSection />
 
-      <CtaSection
-        title="We'd love to hear from you! Let's make learning fun together."
-        primaryBtnText="Enroll Now"
-        primaryBtnLink="/enroll"
-        secondaryBtnText="View Courses"
-        secondaryBtnLink="/courses"
-      />
+        {/* Form */}
+        <div className="flex-[1_1_520px] rounded-[28px] border-2 border-line p-6 md:p-8">
+          {sent ? (
+            <div className="py-12 text-center">
+              <h2 className="font-display text-3xl font-extrabold">Message ready</h2>
+              <p className="mx-auto mt-2 max-w-md text-muted">
+                WhatsApp has opened with your message. <strong className="text-text">Press send</strong> and we'll get
+                back to you, usually the same day.
+              </p>
+              <button onClick={() => setSent(false)} className="mt-4 font-bold text-brand underline dark:text-primary">
+                Send another message
+              </button>
+            </div>
+          ) : (
+            <>
+              <h2 className="mb-5 font-display text-3xl font-extrabold">Send us a message</h2>
+              <form onSubmit={handleSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
+                <FormField id="name" label="Your name" required value={form.name} onChange={set('name')} error={errors.name} autoComplete="name" />
+                <FormField id="email" label="Email" required type="email" value={form.email} onChange={set('email')} error={errors.email} autoComplete="email" />
+                <FormField id="topic" label="What's it about?" as="select" value={form.topic} onChange={set('topic')} className="sm:col-span-2">
+                  {TOPICS.map((t) => (
+                    <option key={t}>{t}</option>
+                  ))}
+                </FormField>
+                <FormField id="message" label="Message" required as="textarea" rows={5} value={form.message} onChange={set('message')} error={errors.message} className="sm:col-span-2" />
+                <button type="submit" className="rounded-full bg-brand py-3.5 text-lg font-extrabold text-white transition hover:opacity-90 sm:col-span-2">
+                  Send message
+                </button>
+              </form>
+            </>
+          )}
+        </div>
+      </main>
     </div>
   );
 };

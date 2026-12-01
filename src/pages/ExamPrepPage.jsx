@@ -111,14 +111,12 @@ const ExamPrepPage = () => {
               </ul>
               <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
                 <span className="font-extrabold">{e.price}</span>
-                <a
-                  href={whatsapp(`Hello CuriousLab, I'd like to book ${e.name} preparation.`)}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <SmartLink
+                  to={`${LINKS.tutoring}?subject=${e.id}`}
                   className="rounded-full bg-brand px-4 py-2.5 font-extrabold text-white transition hover:opacity-90"
                 >
                   {BOOKING.label}
-                </a>
+                </SmartLink>
               </div>
             </div>
           ))}
