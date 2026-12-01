@@ -54,6 +54,7 @@ const subjectGroups = [
 const plainLinks = [
   { title: 'Curriculum', href: LINKS.curriculum },
   { title: 'About', href: LINKS.about },
+  { title: 'Contact', href: LINKS.contact },
 ];
 
 const mobileMenuVariants = {
