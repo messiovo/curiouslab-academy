@@ -36,7 +36,8 @@ export const LINKS = {
   curriculum: '/#curriculum', // section on the homepage for now
   about: '/about',
   teachers: '/about#team',
-  careers: '/contact?topic=teach', // TODO: /careers page when hiring opens
+  careers: '/careers',
+  teachWithUs: '/careers?role=teacher', // opens Careers with "Online Teacher" picked
   contact: '/contact',
   login: '/enroll', // TODO: login page
 

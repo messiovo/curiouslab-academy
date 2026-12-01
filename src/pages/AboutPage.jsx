@@ -241,7 +241,7 @@ const AboutPage = () => {
             </span>
           </div>
           <SmartLink
-            to={LINKS.careers}
+            to={LINKS.teachWithUs}
             className="rounded-full bg-secondary px-6 py-3.5 font-extrabold text-ink no-underline transition hover:brightness-95"
           >
             Teach with us
