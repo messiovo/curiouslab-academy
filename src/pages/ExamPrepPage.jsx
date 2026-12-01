@@ -73,7 +73,7 @@ const ExamPrepPage = () => {
         <img
           src={examImg}
           alt="Teenage Maya and Isio preparing for an exam with a practice paper, calculator and laptop"
-          className="w-full flex-[1_1_380px] rounded-[28px] object-cover"
+          className="w-full max-w-sm aspect-[4/3] flex-shrink-0 rounded-[32px] border-4 border-white/20 object-cover shadow-xl lg:max-w-md"
         />
         </div>
       </section>
