@@ -39,6 +39,7 @@ import WhatsAppButton from './components/WhatsAppButton';
 import OtherClassesPage from './pages/OtherClassesPage';
 import VideosPage from './pages/VideosPage';
 import ForSchoolsPage from './pages/ForSchoolsPage';
+import RouteSeo from './components/RouteSeo';
 
 // Define the App ID (must match the ID used in your Firestore rules)
 const APP_ID = 'curiouslab-academy'; 
@@ -246,6 +247,7 @@ function App() {
       </main>
       <Footer /> 
        <WhatsAppButton />
+       <RouteSeo />
     </div>
   );
 }
