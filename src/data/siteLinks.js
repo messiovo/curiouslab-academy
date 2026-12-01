@@ -33,7 +33,7 @@ export const LINKS = {
   examPrep: '/exam-prep',
 
   // About
-  curriculum: '/#curriculum', // section on the homepage for now
+  curriculum: '/curriculum',
   about: '/about',
   teachers: '/about#team',
   careers: '/careers',

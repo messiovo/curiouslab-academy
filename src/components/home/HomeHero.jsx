@@ -100,7 +100,7 @@ const HomeHero = () => (
         <span className="text-brand dark:text-primary">Big discoveries.</span>
       </h1>
       <p className="max-w-xl text-lg leading-relaxed text-muted md:text-xl">
-        Live science classes for curious kids aged 6–17. Guided investigations with a real teacher,
+        Live science classes for curious kids aged 6–11. Guided investigations with a real teacher,
         a virtual lab in the browser and experiments with things you already have at home.
       </p>
       <div className="flex flex-wrap gap-3">
@@ -124,7 +124,7 @@ const HomeHero = () => (
     </div>
 
     {/* Science-shaped photos */}
-     <div className="order-1 lg:order-2">
+    <div className="order-1 lg:order-2">
       <HeroShapes />
     </div>
   </section>

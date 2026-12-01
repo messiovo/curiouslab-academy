@@ -23,6 +23,7 @@ import ComingSoon from './pages/ComingSoon';
 import SubjectPage from './pages/SubjectPage';
 import ExamPrepPage from './pages/ExamPrepPage';
 import NotFoundPage from './pages/NotFoundPage';
+import CurriculumPage from './pages/CurriculumPage';
 import EnrollmentPage from './pages/EnrollmentPage';
 import AdminDashboard from './pages/AdminDashboard';
 import ScienceHub from './pages/ScienceHub';
@@ -191,6 +192,7 @@ function App() {
           <Route path="/exam-prep" element={<ExamPrepPage />} />
           <Route path="/book" element={<BookPage />} />
           <Route path="/join-science-club" element={<JoinClubPage />} />
+          <Route path="/curriculum" element={<CurriculumPage />} />
           <Route path="/videos" element={<VideosPage />} />
           <Route path="/for-schools" element={<ForSchoolsPage />} />
           <Route path="/other-classes" element={<OtherClassesPage />} />

@@ -8,8 +8,7 @@ const TeachersSection = () => (
   <section id="teachers" className="scroll-mt-24 bg-card-bg px-6 py-24">
     <div className="mx-auto flex max-w-6xl flex-col items-center gap-4">
       <h2 className="text-center font-display text-4xl leading-tight font-extrabold tracking-tight md:text-5xl">
-        Real teachers, Personal attention
-
+        Real teachers, real attention
       </h2>
       <p className="mb-8 max-w-2xl text-center text-lg leading-relaxed text-muted">{TEACHER_VETTING}</p>
       <div className="grid w-full gap-10 md:grid-cols-3">

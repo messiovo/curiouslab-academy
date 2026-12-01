@@ -17,12 +17,17 @@ const CurriculumSection = () => (
           One-on-one tutoring follows your child's own school curriculum. The Science Club has a
           full science curriculum of its own.
         </p>
-        <SmartLink
-          to={LINKS.contact}
-          className="self-start rounded-full bg-brand px-6 py-3.5 text-lg font-bold text-white transition hover:opacity-90"
-        >
-          Ask about your curriculum
-        </SmartLink>
+        <div className="flex flex-wrap items-center gap-4">
+          <SmartLink
+            to={LINKS.curriculum}
+            className="rounded-full bg-brand px-6 py-3.5 text-lg font-bold text-white transition hover:opacity-90"
+          >
+            See our curriculum
+          </SmartLink>
+          <SmartLink to={LINKS.contact} className="font-bold text-brand underline dark:text-primary">
+            Ask about yours
+          </SmartLink>
+        </div>
       </div>
 
       <div className="grid flex-[1_1_540px] gap-4 sm:grid-cols-2">
