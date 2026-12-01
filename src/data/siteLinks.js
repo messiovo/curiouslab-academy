@@ -11,31 +11,32 @@ export const LINKS = {
 
   // Science Club (points to your existing Science Hub page for now)
   scienceClub: '/science-hub',
-  joinClub: '/enroll',
-  clubWaitlist: '/contact', // TODO: waitlist form for US & Canada families
+  joinClub: '/join-science-club',
+  clubWaitlist: '/join-science-club',
 
   // Free
   microscope: '/virtual-science-lab/microscope',
   mathChallenges: '/free-resources',
-  youtube: '/videos', 
+  youtube: '/videos', // the CuriousLab YouTube Learning Hub page
 
   // Subjects
-  generalKnowledge: '/subjects/general-knowledge', 
-  gcseScience: '/exam-prep#gcse', 
-  mathTutoring: '/subjects/math', 
+  generalKnowledge: '/subjects/general-knowledge',
+  gcseScience: '/exam-prep#gcse',
+  mathTutoring: '/subjects/math',
   msAbacus: '/abacus-learning',
   englishExpress: '/subjects/english',
+  otherClasses: '/other-classes',
+  tutoring: '/book', // Book a lesson form
+
   science: '/subjects/science',
   coding: '/subjects/coding',
   examPrep: '/exam-prep',
-  otherClasses: '/other-classes', 
-  tutoring: '/contact', // TODO: One-on-one tutoring / booking page
 
   // About
   curriculum: '/#curriculum', // section on the homepage for now
   about: '/about',
-  teachers: '/about', // TODO: teachers page or section
-  careers: '/careers',
+  teachers: '/about#team',
+  careers: '/contact?topic=teach', // TODO: /careers page when hiring opens
   contact: '/contact',
   login: '/enroll', // TODO: login page
 
@@ -44,7 +45,7 @@ export const LINKS = {
   whatsappMessage: "Hello CuriousLab, I'd like to know more about your classes.",
 
   // Footer
-  schools: '/for-schools', // TODO: "For Schools (coming soon)" page
+  schools: '/for-schools',
   privacy: '/privacy-policy',
   terms: '/terms-of-service',
   childSafety: '/privacy-policy', // TODO: child-safety page

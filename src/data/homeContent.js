@@ -111,7 +111,7 @@ export const PROGRAMMES = [
   {
     title: 'One-on-one Math',
     tag: 'Your curriculum',
-    sub: "From early years to Year 11. Whether your child needs help keeping up with schoolwork or strengthening their foundations, we tailor lessons to their learning needs.",
+    sub: "From early years to Year 11, following your child's school.",
     stats: [
       { value: 'All', label: 'Years' },
       { value: '1:1', label: 'Format' },
@@ -142,7 +142,7 @@ export const PROGRAMMES = [
     sub: 'Abacus mental math, level by level, starting with place value.',
     stats: [
       { value: '5+', label: 'Ages' },
-      { value: '1:1 / Group', label: 'Format' },
+      { value: 'Online', label: 'Format' },
       { value: '₦20k', label: 'Per month' },
     ],
     image: abacusCardPhoto,
@@ -155,7 +155,18 @@ export const PROGRAMMES = [
 // ---- Teachers -------------------------------------------------------------
 
 export const TEACHER_VETTING =
-  'Our educators make learning meaningful through engaging lessons, clear explanations and encouragement. Every child is given the opportunity to ask questions, explore ideas and learn at their own pace.';
+  'Every CuriousLab teacher is interviewed, reference-checked and teaches a trial lesson before they meet your child.';
+
+// The About page shows these steps under "Meet the founder and team".
+export const TEACHER_INTRO =
+  'We look for educators who combine strong subject knowledge with patience, creativity and a real love of teaching children. Every CuriousLab teacher goes through:';
+export const TEACHER_STEPS = [
+  { title: 'Application review', text: 'Qualifications, subject knowledge and teaching experience.' },
+  { title: 'Interview', text: 'Their teaching approach and how they work with children.' },
+  { title: 'Trial lesson', text: 'We watch them explain, engage and adapt to the learner.' },
+  { title: 'Reference checks', text: 'We speak to referees about their experience and reliability.' },
+  { title: 'Final selection', text: 'Only those who meet our standards join the team.' },
+];
 
 // bio: leave as '' to hide it until it's written. photo: null shows a placeholder.
 export const TEACHERS = [
@@ -168,12 +179,12 @@ export const TEACHERS = [
   {
     name: 'Nehikhare Efehi',
     role: 'Co-Founder & Teacher',
-    bio: 'A passionate STEM educator and technology enthusiast committed to making quality STEM education accessible across Nigeria. With academic backgrounds in Biochemistry and Molecular Biology, alongside ongoing studies in Software Development at BYU-Idaho, they bring expertise in full-stack development, Python, AI engineering and data science. They lead curriculum and textbook development, school partnerships and strategic growth, while teaching coding and robotics to inspire the next generation of innovators.',
+    bio: 'A passionate STEM educator and technology enthusiast committed to making quality STEM education accessible across Nigeria. With academic backgrounds in Biochemistry and Molecular Biology, alongside ongoing studies in Software Development at BYU-Idaho, they bring expertise in full-stack development, Python, AI engineering and data science. They lead curriculum and textbook development, school partnerships and strategic growth, while teaching coding, robotics and SAT Math to inspire the next generation of innovators.',
     photo: nehikharePhoto,
   },
   {
     name: 'Omoragbon Osahon',
-    role: 'Teacher',
+    role: 'Teacher · Bible Classes',
     bio: '',
     photo: null,
   },

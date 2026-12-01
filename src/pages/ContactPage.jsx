@@ -2,17 +2,21 @@
 // General questions (route: /contact). Bookings and club sign-ups have their own pages.
 
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Mail, MapPin, Clock, MessageCircle } from 'lucide-react';
 import FormField from '../components/FormField';
 import { sendEnquiry } from '../utils/sendEnquiry';
 import { LINKS } from '../data/siteLinks';
 import contactImg from '../assets/images/contact/contact.webp';
 
-const TOPICS = ['General question', 'Fees and payments', 'Technical help', 'Partnerships and schools', 'Something else'];
+const TOPICS = ['General question', 'Fees and payments', 'Technical help', 'Partnerships and schools', "I'd like to teach", 'Something else'];
+// /contact?topic=teach opens the form with "I'd like to teach" picked.
+const TOPIC_FROM_LINK = { teach: "I'd like to teach", schools: 'Partnerships and schools', fees: 'Fees and payments' };
 
 const ContactPage = () => {
-  const [form, setForm] = useState({ name: '', email: '', topic: TOPICS[0], message: '' });
+  const [params] = useSearchParams();
+  const startTopic = TOPIC_FROM_LINK[params.get('topic')] || TOPICS[0];
+  const [form, setForm] = useState({ name: '', email: '', topic: startTopic, message: '' });
   const [errors, setErrors] = useState({});
   const [sent, setSent] = useState(false);
 
