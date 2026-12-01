@@ -32,6 +32,7 @@ import VirtualFoodWebPage from './pages/VirtualFoodWebPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import TermsOfServicePage from './pages/TermsOfServicePage';
 import WhatsAppButton from './components/WhatsAppButton';
+import OtherClassesPage from './pages/OtherClassesPage';
 import VideosPage from './pages/VideosPage';
 import ForSchoolsPage from './pages/ForSchoolsPage';
 
@@ -187,6 +188,7 @@ function App() {
     <Route path="/exam-prep" element={<ExamPrepPage />} />
           <Route path="/videos" element={<VideosPage />} />
           <Route path="/for-schools" element={<ForSchoolsPage />} />
+          <Route path="/other-classes" element={<OtherClassesPage />} />
           <Route path="/careers" element={<CareerPage />} />
           
             

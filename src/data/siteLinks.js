@@ -21,14 +21,14 @@ export const LINKS = {
 
   // Subjects
   generalKnowledge: '/subjects/general-knowledge', 
-  gcseScience: '/exam-prep#gcse', // TODO: GCSE Science page
+  gcseScience: '/exam-prep#gcse', 
   mathTutoring: '/subjects/math', 
   msAbacus: '/abacus-learning',
   englishExpress: '/subjects/english',
   science: '/subjects/science',
   coding: '/subjects/coding',
   examPrep: '/exam-prep',
-  otherClasses: '/courses', // TODO: "Other classes" page (Bible & more)
+  otherClasses: '/other-classes', 
   tutoring: '/contact', // TODO: One-on-one tutoring / booking page
 
   // About
