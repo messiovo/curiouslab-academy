@@ -19,6 +19,8 @@ import SciencePlaygroundPage from'./pages/SciencePlaygroundPage'
 import AbacusDashboard from './pages/AbacusDashboard';
 import OneColumnNoFriends from './pages/OneColumnNoFriends';
 import ComingSoon from './pages/ComingSoon';
+import SubjectPage from './pages/SubjectPage';
+import ExamPrepPage from './pages/ExamPrepPage';
 import NotFoundPage from './pages/NotFoundPage';
 import EnrollmentPage from './pages/EnrollmentPage';
 import AdminDashboard from './pages/AdminDashboard';
@@ -181,6 +183,8 @@ function App() {
            <Route path="/virtual-science-lab/heart-rate" element={<VirtualHeartRatePage />} />
            <Route path="/virtual-science-lab/food-web" element={<VirtualFoodWebPage />} />
           <Route path="/free-resources" element={<FreeResourcesPage />} />
+           <Route path="/subjects/:subjectId" element={<SubjectPage />} />
+    <Route path="/exam-prep" element={<ExamPrepPage />} />
           <Route path="/videos" element={<VideosPage />} />
           <Route path="/for-schools" element={<ForSchoolsPage />} />
           <Route path="/careers" element={<CareerPage />} />

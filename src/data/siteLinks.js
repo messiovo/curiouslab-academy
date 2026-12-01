@@ -20,11 +20,14 @@ export const LINKS = {
   youtube: '/videos', 
 
   // Subjects
-  generalKnowledge: '/science-hub', // part of the Science Club
-  gcseScience: '/contact', // TODO: GCSE Science page
-  mathTutoring: '/contact', // TODO: Math tutoring page
+  generalKnowledge: '/subjects/general-knowledge', 
+  gcseScience: '/exam-prep#gcse', // TODO: GCSE Science page
+  mathTutoring: '/subjects/math', 
   msAbacus: '/abacus-learning',
-  englishExpress: '/courses/english-express',
+  englishExpress: '/subjects/english',
+  science: '/subjects/science',
+  coding: '/subjects/coding',
+  examPrep: '/exam-prep',
   otherClasses: '/courses', // TODO: "Other classes" page (Bible & more)
   tutoring: '/contact', // TODO: One-on-one tutoring / booking page
 

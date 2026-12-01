@@ -24,25 +24,29 @@ const freeLinks = [
 
 const subjectGroups = [
   {
-    heading: 'Science',
+    heading: 'Tutoring (1:1)',
     links: [
-      { title: 'Science Club (ages 6–11)', href: LINKS.scienceClub },
-      { title: 'GCSE Science (Years 10–11)', href: LINKS.gcseScience },
+      { title: 'Math', href: LINKS.mathTutoring },
+      { title: 'Science', href: LINKS.science },
       { title: 'General Knowledge', href: LINKS.generalKnowledge },
-    ],
-  },
-  {
-    heading: 'Math',
-    links: [
-      { title: 'One-on-one Math tutoring', href: LINKS.mathTutoring },
-      { title: 'Ms. Abacus (abacus mental math)', href: LINKS.msAbacus },
-    ],
-  },
-  {
-    heading: 'English & more',
-    links: [
       { title: 'English Express', href: LINKS.englishExpress },
+    ],
+  },
+  {
+    heading: 'Skills',
+    links: [
+      { title: 'Coding: Scratch', href: LINKS.coding },
+      { title: 'Ms. Abacus', href: LINKS.msAbacus },
       { title: 'Other classes', href: LINKS.otherClasses },
+    ],
+  },
+  {
+    heading: 'Exam prep',
+    links: [
+      { title: 'SAT Math', href: `${LINKS.examPrep}#sat-math` },
+      { title: 'GCSE Science', href: LINKS.gcseScience },
+      { title: 'Canada & US tests', href: LINKS.examPrep },
+      { title: 'Nigerian exams', href: `${LINKS.examPrep}#ng-exams` },
     ],
   },
 ];
@@ -235,7 +239,7 @@ const Navbar = () => {
                 {openMenu === 'subjects' && (
                   <motion.div
                     {...dropdownMotion}
-                    className="absolute left-0 mt-3 grid w-[680px] grid-cols-3 gap-4 rounded-2xl border border-line bg-bg p-5 shadow-xl"
+                    className="absolute left-0 mt-3 grid w-[720px] grid-cols-3 gap-4 rounded-2xl border border-line bg-bg p-5 shadow-xl"
                   >
                     {subjectGroups.map((group) => (
                       <div key={group.heading} className="flex flex-col gap-1">
