@@ -15,6 +15,7 @@ import ContactPage from './pages/ContactPage';
 import FreeResourcesPage from './pages/FreeResources';
 import CareerPage from './pages/CareerPage';
 import AbacusPage from './pages/AbacusPage';
+import FaqPage from './pages/FaqPage';
 import SciencePlaygroundPage from'./pages/SciencePlaygroundPage'
 import AbacusDashboard from './pages/AbacusDashboard';
 import OneColumnNoFriends from './pages/OneColumnNoFriends';
@@ -193,6 +194,7 @@ function App() {
           <Route path="/videos" element={<VideosPage />} />
           <Route path="/for-schools" element={<ForSchoolsPage />} />
           <Route path="/other-classes" element={<OtherClassesPage />} />
+          <Route path="/faq" element={<FaqPage />} />
           <Route path="/careers" element={<CareerPage />} />
           
             

@@ -13,6 +13,7 @@ import ProgramCards from '../components/home/ProgramCards';
 import TeachersSection from '../components/home/TeachersSection';
 import ReviewsSlider from '../components/home/ReviewsSlider';
 import CurriculumSection from '../components/home/CurriculumSection';
+import HomeFaq from '../components/home/HomeFaq';
 import FinalCta from '../components/home/FinalCta';
 
 const HomePage = () => {
@@ -37,6 +38,7 @@ const HomePage = () => {
       <TeachersSection />
       <ReviewsSlider />
       <CurriculumSection />
+      <HomeFaq />
       <FinalCta />
     </div>
   );

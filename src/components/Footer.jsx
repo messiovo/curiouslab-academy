@@ -37,6 +37,7 @@ const columns = [
       { title: 'Our teachers', href: LINKS.teachers },
       { title: 'Careers', href: LINKS.careers },
       { title: 'Contact us', href: LINKS.contact },
+      { title: 'FAQ', href: LINKS.faq },
     ],
   },
   {

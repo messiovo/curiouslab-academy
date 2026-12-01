@@ -107,6 +107,16 @@ const ContactPage = () => {
               </div>
             </div>
           </div>
+          <Link
+            to={LINKS.faq}
+            className="flex items-center justify-between gap-3 rounded-3xl border-2 border-line p-5 font-bold text-text no-underline hover:border-brand"
+          >
+            <span>
+              <strong className="block text-lg">Quick answers</strong>
+              <span className="font-medium text-muted">Fees, rescheduling, Google Classroom and more</span>
+            </span>
+            <span className="text-brand dark:text-primary" aria-hidden="true">→</span>
+          </Link>
           <div className="flex flex-col gap-3 rounded-3xl bg-secondary p-5 text-ink">
             <strong className="text-lg">Looking to start lessons?</strong>
             <div className="flex flex-wrap gap-2">
