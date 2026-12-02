@@ -7,6 +7,7 @@
 import { LINKS } from './siteLinks';
 import mercyPhoto from '../assets/images/home/teacher-mercy.webp';
 import nehikharePhoto from '../assets/images/home/teacher-nehikhare.webp';
+import osahonPhoto from '../assets/images/home/teacher-osahon.webp';
 import clubCardPhoto from '../assets/images/home/hero-experiment.webp';
 import mathCardPhoto from '../assets/images/home/hero-live-class.webp';
 import gcseCardPhoto from '../assets/images/home/card-gcse.webp';
@@ -172,7 +173,7 @@ export const TEACHER_STEPS = [
 export const TEACHERS = [
   {
     name: 'Mercy',
-    role: 'Founder',
+    role: 'Founder . Operation Lead',
     bio: "Mercy is the Founder of CuriousLab Academy and an educator with a Master's degree (M.Eng.) in Food Science and Engineering from Lanzhou University of Technology, China. With a background in food science research and education, she is passionate about making science engaging, practical and accessible to children. She founded CuriousLab to inspire young minds to ask questions, explore the world and become confident, curious learners.",
     photo: mercyPhoto,
   },
@@ -184,9 +185,9 @@ export const TEACHERS = [
   },
   {
     name: 'Omoragbon Osahon',
-    role: 'Teacher · Bible Classes',
-    bio: '',
-    photo: null,
+    role: 'Teacher · Early Childhood Development',
+    bio: 'Ms. Osahon is a certified educator registered with the Teachers Registration Council of Nigeria (TRCN). She holds a B.Ed. in Guidance and Counselling, with additional certifications in British Council Core Skills and the Techy Teacher Academy. With a strong interest in early childhood development and inclusive education, she helps children build academic, social and life skills through engaging, child-centred teaching, in a supportive space where every child feels valued and encouraged to reach their full potential.',
+    photo: osahonPhoto,
   },
 ];
 
