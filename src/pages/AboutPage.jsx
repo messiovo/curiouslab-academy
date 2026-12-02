@@ -66,8 +66,9 @@ const AboutPage = () => {
     if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth' }), 50);
   }, [hash]);
 
-  const review = REVIEWS[0];
-  const reviewLine = review ? review.quote.split('\n')[0] : '';
+  // Show up to two reviews here. A review can set `short` for a shorter line on
+  // this page; otherwise its first line is used.
+  const reviews = REVIEWS.slice(0, 2).map((r) => ({ ...r, line: r.short || r.quote.split('\n')[0] }));
 
   return (
     <div className="bg-bg font-sans text-text">
@@ -309,11 +310,23 @@ const AboutPage = () => {
 
       {/* 9. REVIEW + CTA */}
       <section className="mx-auto flex max-w-6xl flex-col gap-6 px-6 pt-10 pb-24">
-        {review && (
-          <figure className="rounded-[32px] bg-secondary p-9 text-ink">
-            <blockquote className="font-display text-2xl leading-snug font-extrabold md:text-3xl">"{reviewLine}"</blockquote>
-            <figcaption className="mt-2.5 font-bold">{review.who}</figcaption>
-          </figure>
+        {reviews.length > 0 && (
+          <>
+            <h2 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl">
+              What families say about CuriousLab Academy
+            </h2>
+            <div className={`grid gap-5 ${reviews.length > 1 ? 'md:grid-cols-2' : ''}`}>
+              {reviews.map((r, i) => (
+                <figure key={i} className="flex flex-col justify-between gap-4 rounded-[32px] bg-secondary p-9 text-ink">
+                  <blockquote className="font-display text-2xl leading-snug font-extrabold md:text-3xl">"{r.line}"</blockquote>
+                  <figcaption className="font-bold">
+                    {r.who}
+                    {r.subject ? ` · ${r.subject}` : ''}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </>
         )}
         <div className="flex flex-col items-center gap-3.5 rounded-[32px] bg-brand p-10 text-center text-white md:p-11">
           <h2 className="font-display text-3xl font-extrabold md:text-4xl">Ready to raise a curious learner?</h2>

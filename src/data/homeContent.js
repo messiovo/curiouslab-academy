@@ -203,6 +203,14 @@ export const REVIEWS = [
     who: 'Grade 11 Student, Calgary, Alberta, Canada',
     subject: 'Math tutoring',
   },
+    {
+    quote:
+      'We cannot recommend CuriousLab highly enough! Since our children started learning (Science and Math) with CuriousLab, we have seen remarkable improvements in their performance across different subjects. The dedication, patience and genuine commitment to their learning have made such a positive difference. We are truly grateful for the support they receive.',
+    short:
+      'We cannot recommend CuriousLab highly enough! Since our children started learning (Science and Math) with CuriousLab, we have seen remarkable improvements in their performance.',
+    who: 'Parent of three children in Grades 1, 3 and 8, UK',
+    subject: 'Science & Math tutoring',
+  },
 ];
 
 // ---- Countries ------------------------------------------------------------
