@@ -37,6 +37,7 @@ import OtherClassesPage from './pages/OtherClassesPage';
 import VideosPage from './pages/VideosPage';
 import ForSchoolsPage from './pages/ForSchoolsPage';
 import RouteSeo from './components/RouteSeo';
+import LoginPage from './pages/LoginPage';
 
 // Define the App ID (must match the ID used in your Firestore rules)
 const APP_ID = 'curiouslab-academy';
@@ -84,11 +85,15 @@ const ProtectedRoute = ({ children, user, appOwnerId, loading, redirectPath = '/
 
   useEffect(() => {
     // Only check once the login and owner checks have finished
-    if (!loading && !isOwner) {
-      console.warn('Access Denied: User is not the app owner.');
+    if (loading) return;
+    if (!user) {
+      // Not logged in: go to the login page, then come back here
+      navigate('/login?next=/admin', { replace: true });
+    } else if (!isOwner) {
+      console.warn('Access Denied: signed in as', user.email, '(uid', user.uid + ') but the owner ID is', appOwnerId);
       navigate(redirectPath, { replace: true });
     }
-  }, [loading, isOwner, navigate, redirectPath]);
+  }, [loading, user, isOwner, appOwnerId, navigate, redirectPath]);
 
   if (loading) return <Loader text="Checking access…" />;
   return isOwner ? children : null;
@@ -185,6 +190,7 @@ function App() {
           <Route path="/careers" element={<CareerPage />} />
           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
           <Route path="/terms-of-service" element={<TermsOfServicePage />} />
+          <Route path="/login" element={<LoginPage user={user} />} />
 
           {/* PROTECTED ADMIN ROUTE */}
           <Route

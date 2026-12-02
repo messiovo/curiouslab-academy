@@ -40,7 +40,7 @@ export const LINKS = {
   teachWithUs: '/careers?role=teacher', // opens Careers with "Online Teacher" picked
   contact: '/contact',
   faq: '/faq',
-  login: '/enroll', // TODO: login page
+  login: '/login',
 
   // WhatsApp (number in international format, no + or spaces)
   whatsappNumber: '2348153010297',

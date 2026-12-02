@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Sun, Moon, Menu, X, ChevronDown } from 'lucide-react';
 import SmartLink from './SmartLink';
 import { LINKS } from '../data/siteLinks';
+import { logout } from '../auth/authService';
 
 import logoLight from '../assets/images/logo-light.svg';
 import logoDark from '../assets/images/logo-dark.svg';
@@ -83,7 +84,12 @@ const getInitialDark = () => {
 const navLinkClass =
   'rounded-md px-3 py-2 font-semibold text-text transition-colors hover:text-brand dark:hover:text-secondary';
 
-const Navbar = () => {
+const Navbar = ({ user }) => {
+  const handleLogout = async () => {
+    await logout();
+    setIsMobileMenuOpen(false);
+  };
+
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(getInitialDark);
   const [openMenu, setOpenMenu] = useState(null); // 'hub' | 'free' | 'subjects' | null
@@ -283,9 +289,15 @@ const Navbar = () => {
           >
             {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
           </button>
-          <SmartLink to={LINKS.login} className={`${navLinkClass} hidden lg:block`}>
-            Log in
-          </SmartLink>
+          {user ? (
+            <button type="button" onClick={handleLogout} className={`${navLinkClass} hidden lg:block`}>
+              Log out
+            </button>
+          ) : (
+            <SmartLink to={LINKS.login} className={`${navLinkClass} hidden lg:block`}>
+              Log in
+            </SmartLink>
+          )}
           <SmartLink
             to={LINKS.joinClub}
             className="hidden rounded-full bg-brand px-5 py-2.5 font-bold text-white transition hover:opacity-90 sm:block"
@@ -376,9 +388,15 @@ const Navbar = () => {
                   >
                     Join free in March
                   </SmartLink>
-                  <SmartLink to={LINKS.login} className="block py-2 text-center font-semibold">
-                    Log in
-                  </SmartLink>
+                  {user ? (
+                    <button type="button" onClick={handleLogout} className="block w-full py-2 text-center font-semibold">
+                      Log out
+                    </button>
+                  ) : (
+                    <SmartLink to={LINKS.login} className="block py-2 text-center font-semibold">
+                      Log in
+                    </SmartLink>
+                  )}
                 </motion.li>
               </ul>
             </nav>
