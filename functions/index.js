@@ -47,7 +47,7 @@ const SHORTLIST_SCORE = 60; // 60–79 → Mercy reviews; below 60 → decline a
 const DECLINE_DELAY_HOURS = 48;
 
 // Tried in order; if one isn't available for your key, the next is used.
-const GEMINI_MODELS = ['gemini-3.6-flash', 'gemini-2.5-flash'];
+const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.5-flash'];
 const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY');
 
 const APP_ID = 'curiouslab-academy';
@@ -172,6 +172,7 @@ ${cvText.slice(0, 15000)}
   };
 
   let lastError;
+  const tried = [];
   for (const model of GEMINI_MODELS) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
     for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -195,13 +196,14 @@ ${cvText.slice(0, 15000)}
         return result;
       } catch (err) {
         lastError = err;
+        if (attempt === 0) tried.push(`${model}: ${String(err.message).slice(0, 120)}`);
         // Key or model problem: no point retrying this model, try the next one
         if ([400, 401, 403, 404].includes(err.status)) break;
         await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
       }
     }
   }
-  throw lastError;
+  throw new Error(tried.length ? `No AI model worked. ${tried.join(' | ')}` : String(lastError?.message || lastError));
 }
 
 // ---------------------------------------------------------------------------
