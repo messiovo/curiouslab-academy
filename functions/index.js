@@ -46,7 +46,8 @@ const INVITE_SCORE = 80; // 80+ → automatic interview invite
 const SHORTLIST_SCORE = 60; // 60–79 → Mercy reviews; below 60 → decline after the delay
 const DECLINE_DELAY_HOURS = 48;
 
-const GEMINI_MODEL = 'gemini-2.5-flash';
+// Tried in order; if one isn't available for your key, the next is used.
+const GEMINI_MODELS = ['gemini-3.6-flash', 'gemini-2.5-flash'];
 const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY');
 
 const APP_ID = 'curiouslab-academy';
@@ -170,21 +171,34 @@ ${cvText.slice(0, 15000)}
     },
   };
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
   let lastError;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    try {
-      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 300)}`);
-      const json = await res.json();
-      const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!text) throw new Error('Gemini returned no result');
-      const result = JSON.parse(text);
-      result.fit_score = Math.max(0, Math.min(100, Math.round(Number(result.fit_score) || 0)));
-      return result;
-    } catch (err) {
-      lastError = err;
-      await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
+  for (const model of GEMINI_MODELS) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey.trim() },
+          body: JSON.stringify(body),
+        });
+        if (!res.ok) {
+          const err = new Error(`Gemini ${model} ${res.status}: ${(await res.text()).slice(0, 300)}`);
+          err.status = res.status;
+          throw err;
+        }
+        const json = await res.json();
+        const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error('Gemini returned no result');
+        const result = JSON.parse(text);
+        result.fit_score = Math.max(0, Math.min(100, Math.round(Number(result.fit_score) || 0)));
+        result.model = model;
+        return result;
+      } catch (err) {
+        lastError = err;
+        // Key or model problem: no point retrying this model, try the next one
+        if ([400, 401, 403, 404].includes(err.status)) break;
+        await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
+      }
     }
   }
   throw lastError;
