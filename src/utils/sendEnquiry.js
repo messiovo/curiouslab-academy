@@ -12,7 +12,7 @@ import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase/firebase';
 import { LINKS } from '../data/siteLinks';
 
-export const SAVE_TO_FIREBASE = false; // ← set to true on Firebase day
+export const SAVE_TO_FIREBASE = true;
 
 // Turn { 'Child': 'Ada', 'Age': 9 } into "Child: Ada\nAge: 9"
 const toLines = (fields) =>

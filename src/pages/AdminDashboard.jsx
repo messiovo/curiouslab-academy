@@ -16,7 +16,7 @@ import {
   Sun,
   Moon
 } from 'lucide-react';
-import { subscribeToApplicants } from '../firebase/application';
+import { subscribeToApplicants, getResumeLink } from '../firebase/application';
 
 const AdminDashboard = () => {
   const [applicants, setApplicants] = useState([]);
@@ -24,6 +24,7 @@ const AdminDashboard = () => {
   const [selectedApplicant, setSelectedApplicant] = useState(null);
   const [filterStatus, setFilterStatus] = useState('all');
   const [darkMode, setDarkMode] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   // Check system preference or saved preference on component mount
   useEffect(() => {
@@ -40,10 +41,20 @@ const AdminDashboard = () => {
   }, []);
 
   useEffect(() => {
-    const unsubscribe = subscribeToApplicants((data) => {
-      setApplicants(data);
-      setLoading(false);
-    });
+    const unsubscribe = subscribeToApplicants(
+      (data) => {
+        setApplicants(data);
+        setLoadError('');
+        setLoading(false);
+      },
+      {},
+      (error) => {
+        setLoadError(error.code === 'permission-denied'
+          ? "You don't have permission to see applications. Make sure you're logged in with the owner account."
+          : `Couldn't load applications: ${error.message}`);
+        setLoading(false);
+      }
+    );
 
     return () => unsubscribe();
   }, []);
@@ -106,6 +117,17 @@ const AdminDashboard = () => {
     strongFit: applicants.filter(a => a.evaluation?.recommendation === 'STRONG_FIT').length
   };
 
+  const openResume = async (applicant) => {
+    try {
+      const url = await getResumeLink(applicant);
+      if (url) window.open(url, '_blank', 'noopener');
+      else alert('No CV was attached to this application.');
+    } catch (err) {
+      console.error('Could not open CV:', err);
+      alert('Could not open the CV. Please try again.');
+    }
+  };
+
   const formatDate = (timestamp) => {
     if (!timestamp) return 'N/A';
     const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
@@ -134,6 +156,12 @@ const AdminDashboard = () => {
           </div>
           
         </div>
+
+        {loadError && (
+          <div className="mb-6 rounded-lg border border-red-300 bg-red-50 p-4 text-red-800 dark:border-red-700 dark:bg-red-900 dark:text-red-100">
+            {loadError}
+          </div>
+        )}
 
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
@@ -282,6 +310,9 @@ const AdminDashboard = () => {
                               {applicant.fullName}
                             </div>
                             <div className="text-sm text-gray-500 dark:text-gray-400">{applicant.email}</div>
+                            {applicant.position && (
+                              <div className="text-xs font-semibold text-blue-600 dark:text-blue-300">{applicant.position}</div>
+                            )}
                           </div>
                         </div>
                       </td>
@@ -405,14 +436,42 @@ const AdminDashboard = () => {
                     <Calendar className="w-4 h-4 text-gray-400" />
                     <span className="text-gray-700 dark:text-gray-300">Experience: {selectedApplicant.experience}</span>
                   </div>
-                  {selectedApplicant.resumeURL && (
+                  {(selectedApplicant.resumeURL || selectedApplicant.resumePath) && (
                     <div className="flex items-center gap-2 text-sm">
                       <FileText className="w-4 h-4 text-gray-400" />
-                      <a href={selectedApplicant.resumeURL} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
-                        Download Resume <Download className="w-3 h-3" />
-                      </a>
+                      <button
+                        type="button"
+                        onClick={() => openResume(selectedApplicant)}
+                        className="text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1"
+                      >
+                        Download CV <Download className="w-3 h-3" />
+                      </button>
                     </div>
                   )}
+                </div>
+
+                {/* Application details (role, subjects, etc.) */}
+                <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-gray-700 dark:text-gray-300">
+                  {[
+                    ['Role', selectedApplicant.position],
+                    ['Location', selectedApplicant.location],
+                    ['Subjects', selectedApplicant.subjects],
+                    ['Ages', selectedApplicant.ages],
+                    ['Curricula', selectedApplicant.curricula],
+                    ['Availability', selectedApplicant.availability],
+                    ['Platforms', selectedApplicant.platforms],
+                    ['Tools', selectedApplicant.tools],
+                    ['Intro video', selectedApplicant.introVideo],
+                  ]
+                    .filter(([, v]) => v && (!Array.isArray(v) || v.length))
+                    .map(([label, v]) => (
+                      <div key={label}>
+                        <span className="font-semibold text-gray-900 dark:text-white">{label}: </span>
+                        {Array.isArray(v) ? v.join(', ') : String(v).startsWith('http') ? (
+                          <a href={v} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">{v}</a>
+                        ) : v}
+                      </div>
+                    ))}
                 </div>
               </div>
 

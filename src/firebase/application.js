@@ -1,186 +1,105 @@
-import { 
-  collection, 
-  addDoc, 
+import {
+  collection,
+  doc,
+  setDoc,
   serverTimestamp,
   query,
-  orderBy,
-  onSnapshot,
   where,
-  doc,
+  onSnapshot,
   updateDoc,
-  getDoc
+  getDoc,
 } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db, storage } from '../firebase/firebase';
 
-// Use the app ID from your environment or default
 const APP_ID = 'curiouslab-academy';
+const APPLICANTS = `artifacts/${APP_ID}/public/data/applicants`;
+
+// Keep file names safe: letters, numbers, dots, dashes and underscores only
+const safeName = (name) => name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80);
 
 /**
- * Submit a new job application
- * This creates the Firestore document first, then uploads the resume with the doc ID prepended
+ * Submit a new job application.
+ * 1. Pick the new application's ID.
+ * 2. Upload the CV as "<id>_<file name>" (anyone may upload; only the owner may read).
+ * 3. Save the application with the CV's location (resumePath).
+ * The owner's admin page turns resumePath into a download link when needed.
  */
 export const submitApplication = async (formData, resumeFile) => {
   try {
-    console.log('=== APPLICATION SUBMISSION START ===');
-    console.log('Form data:', formData);
-    console.log('Resume file:', resumeFile.name, resumeFile.type, resumeFile.size);
-    
-    // Step 1: Create applicant document in Firestore FIRST to get the document ID
-    const collectionPath = `artifacts/${APP_ID}/public/data/applicants`;
-    console.log('Collection path:', collectionPath);
-    
-    const applicantData = {
-      ...formData,
-      appliedAt: serverTimestamp(),
-      status: 'pending', // Will be updated to 'screened' by Cloud Function
-      position: 'Social Media Manager',
-      resumeURL: null, // Will be updated after upload
-      resumeName: null
-    };
-
-    console.log('Creating Firestore document...');
-    const docRef = await addDoc(collection(db, collectionPath), applicantData);
+    const docRef = doc(collection(db, APPLICANTS)); // new ID, nothing saved yet
     const applicantId = docRef.id;
-    console.log('✓ Document created with ID:', applicantId);
 
-    // Step 2: Upload resume to Firebase Storage with document ID prepended to filename
-    // This matches the pattern expected by Cloud Function: 'docId_fileName.ext'
-    const fileName = `${applicantId}_${resumeFile.name}`;
-    const storagePath = `artifacts/${APP_ID}/resumes/${fileName}`;
-    
-    console.log('Storage path:', storagePath);
-    console.log('Uploading resume...');
-    const storageRef = ref(storage, storagePath);
-    const uploadResult = await uploadBytes(storageRef, resumeFile);
-    console.log('✓ Upload result:', uploadResult);
-    
-    // Get download URL
-    const downloadURL = await getDownloadURL(uploadResult.ref);
-    console.log('✓ Download URL:', downloadURL);
+    const fileName = `${applicantId}_${safeName(resumeFile.name)}`;
+    const resumePath = `artifacts/${APP_ID}/resumes/${fileName}`;
+    await uploadBytes(ref(storage, resumePath), resumeFile, { contentType: resumeFile.type });
 
-    // Step 3: Update the document with resume info
-    console.log('Updating document with resume info...');
-    await updateDoc(docRef, {
-      resumeURL: downloadURL,
-      resumeName: fileName
+    await setDoc(docRef, {
+      ...formData,
+      position: formData.roleTitle || formData.role || 'Not specified',
+      status: 'pending',
+      appliedAt: serverTimestamp(),
+      resumeURL: null, // no public link: the owner opens CVs from the admin page
+      resumeName: fileName,
+      resumePath,
     });
-    console.log('✓ Document updated');
 
-    console.log('=== APPLICATION SUBMISSION COMPLETE ===');
-
-    return {
-      success: true,
-      applicantId: applicantId
-    };
-
+    return { success: true, applicantId };
   } catch (error) {
-    console.error('=== APPLICATION SUBMISSION ERROR ===');
-    console.error('Error:', error);
-    console.error('Error message:', error.message);
-    console.error('Error stack:', error.stack);
+    console.error('Application submission error:', error);
     throw new Error(`Failed to submit application: ${error.message}`);
   }
 };
 
 /**
- * Subscribe to applicants (real-time updates)
+ * Get a download link for an applicant's CV (owner only).
+ * Works for new applications (resumePath) and old ones (resumeURL).
  */
-export const subscribeToApplicants = (callback, filters = {}) => {
-  const collectionPath = `artifacts/${APP_ID}/public/data/applicants`;
-
-  let q = collection(db, collectionPath);
-
-  // Apply filters
-  if (filters.position) {
-    q = query(q, where('position', '==', filters.position));
-  }
-
-  if (filters.status) {
-    q = query(q, where('status', '==', filters.status));
-  }
-
-  // Subscribe to real-time updates
-  return onSnapshot(q, (snapshot) => {
-    const applicants = [];
-    snapshot.forEach((doc) => {
-      applicants.push({
-        id: doc.id,
-        ...doc.data()
-      });
-    });
-    
-    // Sort client-side by application date (newest first)
-    const sortedApplicants = applicants.sort((a, b) => {
-      const timeA = a.appliedAt?.toMillis() || 0;
-      const timeB = b.appliedAt?.toMillis() || 0;
-      return timeB - timeA;
-    });
-    
-    callback(sortedApplicants);
-  }, (error) => {
-    console.error('Error subscribing to applicants:', error);
-  });
+export const getResumeLink = async (applicant) => {
+  if (applicant.resumeURL) return applicant.resumeURL;
+  if (!applicant.resumePath) return null;
+  return getDownloadURL(ref(storage, applicant.resumePath));
 };
 
 /**
- * Get a single applicant by ID
+ * Subscribe to applicants (real-time updates). onError is called if reading fails.
  */
+export const subscribeToApplicants = (callback, filters = {}, onError) => {
+  let q = collection(db, APPLICANTS);
+  if (filters.position) q = query(q, where('position', '==', filters.position));
+  if (filters.status) q = query(q, where('status', '==', filters.status));
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const applicants = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+      applicants.sort((a, b) => (b.appliedAt?.toMillis?.() || 0) - (a.appliedAt?.toMillis?.() || 0));
+      callback(applicants);
+    },
+    (error) => {
+      console.error('Error subscribing to applicants:', error);
+      if (onError) onError(error);
+    }
+  );
+};
+
+/** Get a single applicant by ID */
 export const getApplicant = async (applicantId) => {
-  try {
-    const collectionPath = `artifacts/${APP_ID}/public/data/applicants`;
-    const applicantRef = doc(db, collectionPath, applicantId);
-    const applicantSnap = await getDoc(applicantRef);
-    
-    if (applicantSnap.exists()) {
-      return {
-        id: applicantSnap.id,
-        ...applicantSnap.data()
-      };
-    } else {
-      throw new Error('Applicant not found');
-    }
-  } catch (error) {
-    console.error('Error getting applicant:', error);
-    throw error;
-  }
+  const snap = await getDoc(doc(db, APPLICANTS, applicantId));
+  if (!snap.exists()) throw new Error('Applicant not found');
+  return { id: snap.id, ...snap.data() };
 };
 
-/**
- * Update applicant status
- */
+/** Update applicant status (owner only) */
 export const updateApplicantStatus = async (applicantId, newStatus) => {
-  try {
-    const collectionPath = `artifacts/${APP_ID}/public/data/applicants`;
-    const applicantRef = doc(db, collectionPath, applicantId);
-    
-    await updateDoc(applicantRef, {
-      status: newStatus,
-      updatedAt: serverTimestamp()
-    });
-    
-    return { success: true };
-  } catch (error) {
-    console.error('Error updating status:', error);
-    throw error;
-  }
+  await updateDoc(doc(db, APPLICANTS, applicantId), { status: newStatus, updatedAt: serverTimestamp() });
+  return { success: true };
 };
 
-/**
- * Subscribe to a single applicant (useful for watching screening progress)
- */
-export const subscribeToApplicant = (applicantId, callback) => {
-  const collectionPath = `artifacts/${APP_ID}/public/data/applicants`;
-  const applicantRef = doc(db, collectionPath, applicantId);
-  
-  return onSnapshot(applicantRef, (doc) => {
-    if (doc.exists()) {
-      callback({
-        id: doc.id,
-        ...doc.data()
-      });
-    }
-  }, (error) => {
-    console.error('Error subscribing to applicant:', error);
-  });
-};
+/** Subscribe to a single applicant */
+export const subscribeToApplicant = (applicantId, callback) =>
+  onSnapshot(
+    doc(db, APPLICANTS, applicantId),
+    (d) => d.exists() && callback({ id: d.id, ...d.data() }),
+    (error) => console.error('Error subscribing to applicant:', error)
+  );
