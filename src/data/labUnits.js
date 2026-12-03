@@ -15,10 +15,8 @@ import unit3 from '../assets/images/virtual-lab/unit-3.webp';
 // false = every built lab is open (handy while you're testing)
 export const LAB_LOCKS_ON = true;
 
-// Until Firebase login is connected, everyone is a 'visitor'.
-// On Wednesday/Friday this will read the child's membership from Firebase:
-// 'visitor' | 'free' | 'active' | 'expired'
-export const getLabMembership = () => 'visitor';
+// Membership now comes from the family's account:
+//   const { access } = useMembership();   // 'visitor' | 'none' | 'active'
 
 export const canOpenLab = (unit, membership) => {
   if (!unit.path) return false;

@@ -10,7 +10,8 @@ import SimulationFrame from '../components/SimulationFrame';
 import SmartLink from '../components/SmartLink';
 import { LINKS } from '../data/siteLinks';
 import { CLUB } from '../data/homeContent';
-import { UNITS, PLAYGROUND_GAME_SRC, getMembership, canPlayUnit, LOCKS_ON } from '../data/playgroundUnits';
+import { UNITS, PLAYGROUND_GAME_SRC, canPlayUnit, LOCKS_ON } from '../data/playgroundUnits';
+import { useMembership } from '../context/MembershipContext';
 
 import bgImg from '../assets/images/playground/playground-bg.webp';
 import mayaImg from '../assets/images/playground/maya-wave.webp';
@@ -85,7 +86,7 @@ const UnitCard = ({ unit, playable, onPlay, onLocked }) => {
 // ---- Page -------------------------------------------------------------------
 
 const SciencePlaygroundPage = () => {
-  const membership = getMembership();
+  const { access: membership } = useMembership();
   const isMember = membership === 'active';
 
   // Tell the game (same website, inside the frame) who is playing,
@@ -278,12 +279,23 @@ const SciencePlaygroundPage = () => {
                 72 missions, badges and live Saturday classes. ₦0 for March, then {CLUB.monthlyPrice} a month if you stay.
               </p>
             </div>
-            <SmartLink
-              to={SCIENCE_CLUB_PATH}
-              className="rounded-full bg-ink px-7 py-4 text-lg font-extrabold text-white transition hover:opacity-90"
-            >
-              Join the Science Club
-            </SmartLink>
+            <div className="flex flex-col items-center gap-2">
+              <SmartLink
+                to={SCIENCE_CLUB_PATH}
+                className="rounded-full bg-ink px-7 py-4 text-lg font-extrabold text-white transition hover:opacity-90"
+              >
+                Join the Science Club
+              </SmartLink>
+              {membership === 'visitor' ? (
+                <Link to="/login?next=/science-playground" className="text-sm font-bold underline">
+                  Already a member? Log in
+                </Link>
+              ) : (
+                <Link to="/account" className="text-sm font-bold underline">
+                  Already joined? See your membership
+                </Link>
+              )}
+            </div>
           </div>
         )}
       </div>

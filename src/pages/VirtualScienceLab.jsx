@@ -14,7 +14,8 @@ const Icons = { FlaskConical, Leaf, Droplets, Filter, MoveRight, Cog, Zap, Sun, 
 import SmartLink from '../components/SmartLink';
 import { LINKS } from '../data/siteLinks';
 import { CLUB } from '../data/homeContent';
-import { LAB_UNITS, LAB_LOCKS_ON, canOpenLab, getLabMembership } from '../data/labUnits';
+import { LAB_UNITS, LAB_LOCKS_ON, canOpenLab } from '../data/labUnits';
+import { useMembership } from '../context/MembershipContext';
 
 import labBg from '../assets/images/virtual-lab/lab-bg.webp';
 import roboImg from '../assets/images/virtual-lab/robo-assistant.webp';
@@ -87,7 +88,7 @@ const LabCard = ({ unit, openable, isMember, onLocked }) => {
 };
 
 const VirtualScienceLab = () => {
-  const membership = getLabMembership();
+  const { access: membership } = useMembership();
   const isMember = membership === 'active';
   const [params, setParams] = useSearchParams();
   const [lockedUnit, setLockedUnit] = useState(null);
@@ -219,12 +220,23 @@ const VirtualScienceLab = () => {
                 month if you stay.
               </p>
             </div>
-            <SmartLink
-              to={SCIENCE_CLUB_PATH}
-              className="rounded-full bg-ink px-7 py-4 text-lg font-extrabold text-white transition hover:opacity-90"
-            >
-              Join the Science Club
-            </SmartLink>
+            <div className="flex flex-col items-center gap-2">
+              <SmartLink
+                to={SCIENCE_CLUB_PATH}
+                className="rounded-full bg-ink px-7 py-4 text-lg font-extrabold text-white transition hover:opacity-90"
+              >
+                Join the Science Club
+              </SmartLink>
+              {membership === 'visitor' ? (
+                <Link to="/login?next=/virtual-science-lab" className="text-sm font-bold underline">
+                  Already a member? Log in
+                </Link>
+              ) : (
+                <Link to="/account" className="text-sm font-bold underline">
+                  Already joined? See your membership
+                </Link>
+              )}
+            </div>
           </div>
         )}
       </div>

@@ -38,6 +38,9 @@ import VideosPage from './pages/VideosPage';
 import ForSchoolsPage from './pages/ForSchoolsPage';
 import RouteSeo from './components/RouteSeo';
 import LoginPage from './pages/LoginPage';
+import AccountPage from './pages/AccountPage';
+import RequireLabAccess from './components/RequireLabAccess';
+import { MembershipProvider } from './context/MembershipContext';
 
 // Define the App ID (must match the ID used in your Firestore rules)
 const APP_ID = 'curiouslab-academy';
@@ -164,6 +167,7 @@ function App() {
   };
 
   return (
+    <MembershipProvider>
     <div className="flex min-h-screen flex-col bg-bg text-text">
       <Navbar user={user} />
       <main className="flex-grow">
@@ -175,8 +179,8 @@ function App() {
           <Route path="/science-playground" element={<SciencePlaygroundPage />} />
           <Route path="/virtual-science-lab" element={<VirtualScienceLab />} />
           <Route path="/virtual-science-lab/microscope" element={<VirtualMicroscopePage />} />
-          <Route path="/virtual-science-lab/heart-rate" element={<VirtualHeartRatePage />} />
-          <Route path="/virtual-science-lab/food-web" element={<VirtualFoodWebPage />} />
+          <Route path="/virtual-science-lab/heart-rate" element={<RequireLabAccess><VirtualHeartRatePage /></RequireLabAccess>} />
+          <Route path="/virtual-science-lab/food-web" element={<RequireLabAccess><VirtualFoodWebPage /></RequireLabAccess>} />
           <Route path="/free-resources" element={<FreeResourcesPage />} />
           <Route path="/subjects/:subjectId" element={<SubjectPage />} />
           <Route path="/exam-prep" element={<ExamPrepPage />} />
@@ -191,6 +195,7 @@ function App() {
           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
           <Route path="/terms-of-service" element={<TermsOfServicePage />} />
           <Route path="/login" element={<LoginPage user={user} />} />
+          <Route path="/account" element={<AccountPage />} />
 
           {/* PROTECTED ADMIN ROUTE */}
           <Route
@@ -235,6 +240,7 @@ function App() {
       <WhatsAppButton />
       <RouteSeo />
     </div>
+    </MembershipProvider>
   );
 }
 

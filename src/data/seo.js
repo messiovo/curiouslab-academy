@@ -143,5 +143,6 @@ export const PAGE_SEO = {
 
   // Hidden from Google
   '/admin': { title: 'Admin | CuriousLab Academy', description: '', noindex: true },
+  '/account': { title: 'My account | CuriousLab Academy', description: 'Your CuriousLab Academy account and membership.', noindex: true },
   '/login': { title: 'Log in | CuriousLab Academy', description: 'Log in to your CuriousLab Academy account.', noindex: true },
 };

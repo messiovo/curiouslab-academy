@@ -7,12 +7,13 @@
 // so they never clash with the forms' own fields.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { collection, onSnapshot, doc, updateDoc, deleteDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collection, onSnapshot, doc, updateDoc, deleteDoc, serverTimestamp, Timestamp, arrayUnion } from 'firebase/firestore';
 import { ref, deleteObject } from 'firebase/storage';
 import { Search, MessageCircle, Mail, Trash2, Download, ChevronDown, Loader, Inbox } from 'lucide-react';
 import { db, storage } from '../firebase/firebase';
 import { getResumeLink } from '../firebase/application';
 import { ROLES, SUBJECTS, AGES, CURRICULA } from '../data/careers';
+import { describeMembership, KIND_LABELS, formatDay } from '../utils/membership';
 
 const APPLICANTS = 'artifacts/curiouslab-academy/public/data/applicants';
 
@@ -35,6 +36,15 @@ const DECISIONS = [
   { id: 'invited', label: 'Invited', tone: 'bg-[#E8F6EE] text-[#1E8A4C]' },
   { id: 'not-a-fit', label: 'Not a fit', tone: 'bg-[#FDECEA] text-[#C0392B]' },
   { id: 'declined', label: 'Declined', tone: 'bg-line text-muted' },
+];
+
+const MEMBER_KINDS = [
+  { id: 'awaiting-payment', label: 'Waiting for payment', tone: 'bg-[#FFF4B8] text-ink' },
+  { id: 'free', label: 'Free founding member', tone: 'bg-[#E8F6EE] text-[#1E8A4C]' },
+  { id: 'paid', label: 'Paid', tone: 'bg-[#E8F6EE] text-[#1E8A4C]' },
+  { id: 'tutoring', label: '1:1 student access', tone: 'bg-soft text-brand' },
+  { id: 'expired', label: 'Ended', tone: 'bg-[#FDECEA] text-[#C0392B]' },
+  { id: 'none', label: 'No membership', tone: 'bg-line text-muted' },
 ];
 
 const TABS = [
@@ -100,6 +110,23 @@ const TABS = [
     ],
   },
   {
+    id: 'members',
+    label: 'Members',
+    path: 'users',
+    dateField: 'createdAt',
+    custom: 'members',
+    statuses: MEMBER_KINDS,
+    newStatus: 'awaiting-payment', // the yellow badge counts families waiting for you to confirm payment
+    title: (d) => d.profile?.name || d.profile?.email || 'Account without a name',
+    subtitle: (d) =>
+      [d.profile?.email, (d.children || []).map((c) => `${c.name}${c.age ? ` (${c.age})` : ''}`).join(', '), d.profile?.country]
+        .filter(Boolean)
+        .join(' · '),
+    phone: (d) => d.profile?.whatsapp,
+    email: (d) => d.profile?.email,
+    details: [],
+  },
+  {
     id: 'applicants',
     label: 'Applicants',
     path: APPLICANTS,
@@ -141,7 +168,158 @@ const showValue = (v) => {
   return String(v);
 };
 
-const statusOf = (tab, item) => item[tab.statusField] || 'new';
+const statusOf = (tab, item) =>
+  tab.custom === 'members' ? describeMembership(item.membership).kind : item[tab.statusField] || 'new';
+
+// ---------- Members: one family's account ----------
+const addMonth = (d) => {
+  const n = new Date(d);
+  n.setMonth(n.getMonth() + 1);
+  return n;
+};
+
+const MemberCard = ({ tab, item }) => {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [customDate, setCustomDate] = useState('');
+  const info = describeMembership(item.membership);
+  const kind = MEMBER_KINDS.find((k) => k.id === info.kind) || MEMBER_KINDS[MEMBER_KINDS.length - 1];
+  const m = item.membership || {};
+  const wa = waNumber(item.profile?.whatsapp);
+  const email = item.profile?.email;
+
+  const save = async (fields, confirmText) => {
+    if (confirmText && !window.confirm(confirmText)) return;
+    setBusy(true);
+    try {
+      await updateDoc(doc(db, 'users', item.id), { ...fields, 'membership.updatedAt': serverTimestamp() });
+    } catch (err) {
+      alert(`Couldn't update: ${err.message}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // +1 month from whichever is later: today, the end of what they've paid, or the end of the free period
+  const markPaidMonth = () => {
+    const latest = Math.max(Date.now(), toDate(m.paidUntil)?.getTime() || 0, toDate(m.freeUntil)?.getTime() || 0);
+    const until = addMonth(latest);
+    save(
+      {
+        'membership.paidUntil': Timestamp.fromDate(until),
+        'membership.awaitingPayment': false,
+        'membership.payments': arrayUnion({ at: Timestamp.now(), until: Timestamp.fromDate(until) }),
+      },
+      `Mark as paid until ${formatDay(until)}?`
+    );
+  };
+
+  const setPaidUntil = () => {
+    if (!customDate) return;
+    const until = new Date(`${customDate}T23:59:00`);
+    save(
+      {
+        'membership.paidUntil': Timestamp.fromDate(until),
+        'membership.awaitingPayment': false,
+        'membership.payments': arrayUnion({ at: Timestamp.now(), until: Timestamp.fromDate(until) }),
+      },
+      `Set paid until ${formatDay(until)}?`
+    );
+  };
+
+  return (
+    <li className="rounded-2xl border-2 border-line bg-card-bg">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-start gap-3 p-4 text-left">
+        <span className={`mt-0.5 flex-shrink-0 rounded-full px-2.5 py-1 text-xs font-extrabold ${kind.tone}`}>{kind.label}</span>
+        <span className="min-w-0 flex-1">
+          <strong className="block truncate">{tab.title(item)}</strong>
+          <span className="block truncate text-sm text-muted">{tab.subtitle(item)}</span>
+        </span>
+        {info.until && (
+          <span className="hidden flex-shrink-0 text-sm text-muted sm:block">
+            {info.access === 'active' ? 'until' : 'ended'} {formatDay(info.kind === 'free' ? new Date(info.until.getTime() - 1) : info.until)}
+          </span>
+        )}
+        <ChevronDown size={20} className={`flex-shrink-0 transition ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+
+      {open && (
+        <div className="flex flex-col gap-4 border-t-2 border-line p-4 text-sm">
+          <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+            <div><dt className="font-bold">Status</dt><dd className="text-muted">{KIND_LABELS[info.kind]}</dd></div>
+            {m.freeUntil && <div><dt className="font-bold">Free until</dt><dd className="text-muted">{formatDay(new Date(toDate(m.freeUntil).getTime() - 1))}</dd></div>}
+            {m.paidUntil && <div><dt className="font-bold">Paid until</dt><dd className="text-muted">{formatDay(toDate(m.paidUntil))}</dd></div>}
+            {item.profile?.whatsapp && <div><dt className="font-bold">WhatsApp</dt><dd className="text-muted">{item.profile.whatsapp}</dd></div>}
+            {(item.children || []).length > 0 && (
+              <div className="sm:col-span-2">
+                <dt className="font-bold">Children</dt>
+                <dd className="text-muted">{item.children.map((c) => `${c.name}${c.age ? `, ${c.age}` : ''}${c.level ? ` (${c.level})` : ''}`).join(' · ')}</dd>
+              </div>
+            )}
+            {(m.payments || []).length > 0 && (
+              <div className="sm:col-span-2">
+                <dt className="font-bold">Payments recorded</dt>
+                <dd className="text-muted">
+                  {m.payments.map((p) => `${formatDay(toDate(p.at))} → until ${formatDay(toDate(p.until))}`).join(' · ')}
+                </dd>
+              </div>
+            )}
+          </dl>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" disabled={busy} onClick={markPaidMonth} className="rounded-full bg-[#1E8A4C] px-4 py-2 font-bold text-white">
+              Mark as paid: +1 month
+            </button>
+            <span className="flex items-center gap-2">
+              <input
+                type="date"
+                value={customDate}
+                onChange={(e) => setCustomDate(e.target.value)}
+                aria-label="Paid until date"
+                className="rounded-xl border-2 border-line bg-bg px-3 py-1.5"
+              />
+              <button type="button" disabled={busy || !customDate} onClick={setPaidUntil} className="rounded-full border-2 border-line px-3 py-1.5 font-bold">
+                Set paid until
+              </button>
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {m.tutoringAccess ? (
+              <button type="button" disabled={busy} onClick={() => save({ 'membership.tutoringAccess': false }, 'Remove one-on-one student access?')} className="rounded-full border-2 border-line px-4 py-2 font-bold">
+                Remove 1:1 student access
+              </button>
+            ) : (
+              <button type="button" disabled={busy} onClick={() => save({ 'membership.tutoringAccess': true })} className="rounded-full bg-brand px-4 py-2 font-bold text-white">
+                Give 1:1 student access
+              </button>
+            )}
+            {info.access === 'active' && !m.tutoringAccess && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => save({ 'membership.paidUntil': null, 'membership.freeUntil': null }, 'End this membership now? Their locked units will close.')}
+                className="rounded-full border-2 border-line px-4 py-2 font-bold text-[#C0392B]"
+              >
+                End membership
+              </button>
+            )}
+            {wa && (
+              <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 rounded-full bg-[#25D366] px-4 py-2 font-bold text-white no-underline">
+                <MessageCircle size={16} aria-hidden="true" /> WhatsApp
+              </a>
+            )}
+            {email && (
+              <a href={`mailto:${email}`} className="flex items-center gap-1.5 rounded-full border-2 border-line px-4 py-2 font-bold text-text no-underline">
+                <Mail size={16} aria-hidden="true" /> Email
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+    </li>
+  );
+};
 
 // ---------- Small pieces ----------
 const Select = ({ label, value, onChange, options }) => (
@@ -445,7 +623,7 @@ const AdminDashboard = () => {
         {/* Tabs */}
         <div role="tablist" className="mb-5 flex flex-wrap gap-2">
           {TABS.map((t) => {
-            const newCount = (data[t.id] || []).filter((i) => statusOf(t, i) === 'new').length;
+            const newCount = (data[t.id] || []).filter((i) => statusOf(t, i) === (t.newStatus || 'new')).length;
             return (
               <button
                 key={t.id}
@@ -458,7 +636,9 @@ const AdminDashboard = () => {
               >
                 {t.label}
                 {newCount > 0 && (
-                  <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-extrabold text-ink">{newCount} new</span>
+                  <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-extrabold text-ink">
+                    {newCount} {t.custom === 'members' ? 'to confirm' : 'new'}
+                  </span>
                 )}
               </button>
             );
@@ -538,9 +718,13 @@ const AdminDashboard = () => {
               Showing {shown.length} of {items.length}
             </p>
             <ul className="flex flex-col gap-3">
-              {shown.map((item) => (
-                <ItemCard key={item.id} tab={tab} item={item} />
-              ))}
+              {shown.map((item) =>
+                tab.custom === 'members' ? (
+                  <MemberCard key={item.id} tab={tab} item={item} />
+                ) : (
+                  <ItemCard key={item.id} tab={tab} item={item} />
+                )
+              )}
             </ul>
           </>
         )}

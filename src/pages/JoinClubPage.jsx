@@ -2,7 +2,12 @@
 // Science Club sign-up (route: /join-science-club).
 // Nigeria and UK join; US and Canada join the waitlist.
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { doc, setDoc, arrayUnion } from 'firebase/firestore';
+import { db } from '../firebase/firebase';
+import { useMembership } from '../context/MembershipContext';
+import AccountStep from '../components/AccountStep';
+import { CLUB_FREE_UNTIL, formatDay } from '../utils/membership';
 import { Check } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import FormField from '../components/FormField';
@@ -42,6 +47,19 @@ const JoinClubPage = () => {
   });
   const [errors, setErrors] = useState({});
   const [sent, setSent] = useState(false);
+  const { user, profile, loading } = useMembership();
+  const freePeriod = Date.now() < CLUB_FREE_UNTIL.getTime(); // founding members join free until 31 March
+
+  // Fill in what we already know from the account
+  useEffect(() => {
+    if (!user) return;
+    setForm((f) => ({
+      ...f,
+      email: f.email || user.email || '',
+      parentName: f.parentName || profile?.name || user.displayName || '',
+      whatsapp: f.whatsapp || profile?.whatsapp || '',
+    }));
+  }, [user, profile]);
 
   const set = (field) => (e) => {
     const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
@@ -65,6 +83,7 @@ const JoinClubPage = () => {
     setErrors(er);
     if (Object.keys(er).length) return;
 
+    // 1. WhatsApp opens straight away (must happen during the click)
     sendEnquiry({
       title: waitlist ? 'Science Club waitlist' : 'New Science Club member',
       fields: {
@@ -78,8 +97,29 @@ const JoinClubPage = () => {
         'Adult nearby during experiments': form.adultNearby ? 'Yes' : 'Not ticked',
       },
       collection: 'clubMembers',
-      data: { ...form, level: level?.name, status: waitlist ? 'waitlist' : 'free-march' },
+      data: {
+        ...form,
+        uid: user.uid,
+        level: level?.name,
+        status: waitlist ? 'waitlist' : freePeriod ? 'free-march' : 'awaiting-payment',
+      },
     });
+
+    // 2. Save the family's details and child on their account
+    setDoc(
+      doc(db, 'users', user.uid),
+      {
+        profile: {
+          name: form.parentName.trim(),
+          email: user.email || form.email.trim(),
+          whatsapp: form.whatsapp.trim(),
+          country: form.country,
+        },
+        children: arrayUnion({ name: form.childName.trim(), age: Number(form.age), level: level?.name || '' }),
+      },
+      { merge: true }
+    ).catch((err) => console.error('Saving the account details failed:', err));
+
     setSent(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -119,7 +159,11 @@ const JoinClubPage = () => {
 
           {/* Form */}
           <div className="flex-[1_1_520px] rounded-[28px] bg-bg p-6 text-text shadow-lg md:p-8">
-            {sent ? (
+            {loading ? (
+              <p className="py-10 text-center text-muted">Loading…</p>
+            ) : !user ? (
+              <AccountStep />
+            ) : sent ? (
               <div className="flex flex-col items-center gap-3 py-8 text-center">
                 <img src={isioCheer} alt="Isio cheering" className="h-28 w-28 rounded-full border-4 border-secondary bg-white object-cover object-top" />
                 <h2 className="font-display text-3xl font-extrabold">
@@ -129,10 +173,12 @@ const JoinClubPage = () => {
                   WhatsApp has opened with your details. <strong className="text-text">Press send</strong> to finish.{' '}
                   {waitlist
                     ? "We'll let you know as soon as the club opens in your country."
-                    : `${firstName} is in ${level?.name}. We'll send the class link and what to prepare before the first Saturday in March.`}
+                    : freePeriod
+                      ? `${firstName} is in ${level?.name}, free until ${formatDay(new Date(CLUB_FREE_UNTIL.getTime() - 1))}. Their ${level?.space} unlocks in a few minutes. We'll send the class link before the first Saturday in March.`
+                      : `${firstName} is in ${level?.name}. To start, pay for the first month from your account page; we'll unlock the ${level?.space} as soon as your payment is confirmed.`}
                 </p>
-                <Link to={LINKS.scienceClub} className="mt-2 font-bold text-brand underline dark:text-primary">
-                  Back to the Science Club
+                <Link to="/account" className="mt-2 rounded-full bg-brand px-6 py-3 font-bold text-white no-underline">
+                  Go to my account
                 </Link>
               </div>
             ) : (
@@ -192,8 +238,11 @@ const JoinClubPage = () => {
                   </label>
                 </div>
 
+                <p className="text-xs font-extrabold tracking-[0.12em] text-brand sm:col-span-2 sm:-order-1 dark:text-primary">
+                  STEP 2 OF 2 · Signed in as {user.email}
+                </p>
                 <button type="submit" className="rounded-full bg-ink py-4 text-lg font-extrabold text-white transition hover:opacity-90 sm:col-span-2 dark:bg-brand">
-                  {waitlist ? 'Join the waitlist' : 'Join free in March'}
+                  {waitlist ? 'Join the waitlist' : freePeriod ? 'Join free in March' : 'Join the Science Club'}
                 </button>
                 <p className="text-center text-sm text-muted sm:col-span-2">
                   In the US or Canada? Choosing your country adds you to the waitlist instead.

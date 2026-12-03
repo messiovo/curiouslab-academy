@@ -41,6 +41,10 @@ export const LINKS = {
   contact: '/contact',
   faq: '/faq',
   login: '/login',
+  account: '/account',
+  // Your reusable Paystack payment link for Science Club membership (from January).
+  // Leave '' until you have it: the account page then asks parents to pay by transfer via WhatsApp.
+  clubPayment: '',
 
   // WhatsApp (number in international format, no + or spaces)
   whatsappNumber: '2348153010297',

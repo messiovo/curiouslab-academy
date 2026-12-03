@@ -27,10 +27,9 @@ export const PLAYGROUND_GAME_SRC = '/simulations/science-playground.html';
 // false = every built unit is open (handy while you're testing)
 export const LOCKS_ON = true;
 
-// Who is looking at the page. Until Firebase login is connected, everyone
-// is a 'visitor'. On Wednesday/Friday this will come from the child's
-// Firebase membership instead: 'visitor' | 'free' | 'active' | 'expired'.
-export const getMembership = () => 'visitor';
+// Who is looking at the page now comes from the family's account:
+//   const { access } = useMembership();   // 'visitor' | 'none' | 'active'
+// (see src/context/MembershipContext.jsx and src/utils/membership.js)
 
 // The single place that decides whether a unit can be played.
 // IMPORTANT: this only controls the buttons. Real protection comes from

@@ -290,9 +290,9 @@ const Navbar = ({ user }) => {
             {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
           </button>
           {user ? (
-            <button type="button" onClick={handleLogout} className={`${navLinkClass} hidden lg:block`}>
-              Log out
-            </button>
+            <SmartLink to={LINKS.account} className={`${navLinkClass} hidden lg:block`}>
+              My account
+            </SmartLink>
           ) : (
             <SmartLink to={LINKS.login} className={`${navLinkClass} hidden lg:block`}>
               Log in
@@ -389,9 +389,14 @@ const Navbar = ({ user }) => {
                     Join free in March
                   </SmartLink>
                   {user ? (
-                    <button type="button" onClick={handleLogout} className="block w-full py-2 text-center font-semibold">
-                      Log out
-                    </button>
+                    <>
+                      <SmartLink to={LINKS.account} className="block py-2 text-center font-semibold">
+                        My account
+                      </SmartLink>
+                      <button type="button" onClick={handleLogout} className="block w-full py-2 text-center font-semibold">
+                        Log out
+                      </button>
+                    </>
                   ) : (
                     <SmartLink to={LINKS.login} className="block py-2 text-center font-semibold">
                       Log in
