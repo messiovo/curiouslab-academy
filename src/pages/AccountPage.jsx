@@ -36,7 +36,7 @@ const AccountPage = () => {
   } else if (membership.kind === 'free') {
     icon = <CheckCircle2 size={28} aria-hidden="true" />;
     tone = 'bg-[#E8F6EE] text-[#1E8A4C]';
-    message = `Founding member: free until ${formatDay(new Date(membership.until.getTime() - 1))}. To keep going after that, pay ${CLUB_PRICE} before your free period ends.`;
+    message = `Live Saturday classes are free until ${formatDay(new Date(membership.until.getTime() - 1))}. Playground Unit 1 and the Virtual Microscope are free to explore now. Pay ${CLUB_PRICE} to unlock every unit and keep your place after March.`;
   } else if (membership.kind === 'paid') {
     icon = <CheckCircle2 size={28} aria-hidden="true" />;
     tone = 'bg-[#E8F6EE] text-[#1E8A4C]';
@@ -122,7 +122,7 @@ const AccountPage = () => {
               🔬 Virtual Science Lab <span className="block text-sm font-medium text-muted">Ages 9–11</span>
             </Link>
           </div>
-          {!active && <p className="text-sm text-muted">The first unit of each is free for everyone. The rest unlock with membership.</p>}
+          {!active && <p className="text-sm text-muted">Playground Unit 1 and the Virtual Microscope are free for everyone. The rest unlock with a paid membership.</p>}
           {membership.kind === 'none' && (
             <Link to={LINKS.joinClub} className="self-start rounded-full bg-brand px-6 py-3 font-bold text-white no-underline">
               Join the Science Club

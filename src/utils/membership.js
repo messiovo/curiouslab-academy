@@ -2,7 +2,8 @@
 //
 // Who can use the members-only Science Playground units and Virtual Lab experiments.
 // A parent's record is users/{uid}. Only Mercy (admin) and the server can change "membership":
-//   membership.freeUntil       – founding Science Club members: free until this date
+//   membership.freeUntil       – founding Science Club members: free live classes until this date
+//                                (online units: only the free taster until they pay)
 //   membership.paidUntil       – set by Mercy with "Mark as paid" (+1 month each time)
 //   membership.tutoringAccess  – true for one-on-one students Mercy gives access to
 //   membership.awaitingPayment – joined after the free period; must pay first
@@ -28,7 +29,9 @@ export const describeMembership = (m) => {
   const paid = toDate(m.paidUntil);
   const free = toDate(m.freeUntil);
   if (paid && paid.getTime() > now) return { access: 'active', kind: 'paid', until: paid };
-  if (free && free.getTime() > now) return { access: 'active', kind: 'free', until: free };
+  // Founding members: live classes free in March, but the online units stay the free taster
+  // (Playground Unit 1 + Virtual Microscope) until they pay.
+  if (free && free.getTime() > now) return { access: 'none', kind: 'free', until: free };
   if (m.awaitingPayment && !paid) return { access: 'none', kind: 'awaiting-payment', until: null };
   if (paid || free) return { access: 'none', kind: 'expired', until: paid || free };
   return { access: 'none', kind: 'none', until: null };

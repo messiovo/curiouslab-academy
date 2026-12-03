@@ -88,7 +88,8 @@ const LabCard = ({ unit, openable, isMember, onLocked }) => {
 };
 
 const VirtualScienceLab = () => {
-  const { access: membership } = useMembership();
+  const { access: membership, membership: info } = useMembership();
+  const joined = ['free', 'awaiting-payment', 'expired'].includes(info.kind); // in the club, not paid
   const isMember = membership === 'active';
   const [params, setParams] = useSearchParams();
   const [lockedUnit, setLockedUnit] = useState(null);
@@ -214,7 +215,7 @@ const VirtualScienceLab = () => {
         {!isMember && LAB_LOCKS_ON && (
           <div className="flex flex-wrap items-center justify-between gap-5 rounded-[28px] bg-secondary p-7 text-ink md:p-8">
             <div className="flex-[1_1_420px]">
-              <strong className="block font-display text-3xl leading-tight">Unlock the whole Virtual Science Lab</strong>
+              <strong className="block font-display text-3xl leading-tight">{joined ? 'You’re in the club! Unlock every unit' : 'Unlock the whole Virtual Science Lab'}</strong>
               <p className="mt-2 text-lg leading-relaxed">
                 Every investigation, your Lab Notebook and live Saturday classes. ₦0 for March, then {CLUB.monthlyPrice} a
                 month if you stay.
@@ -222,16 +223,16 @@ const VirtualScienceLab = () => {
             </div>
             <div className="flex flex-col items-center gap-2">
               <SmartLink
-                to={SCIENCE_CLUB_PATH}
+                to={joined ? '/account' : SCIENCE_CLUB_PATH}
                 className="rounded-full bg-ink px-7 py-4 text-lg font-extrabold text-white transition hover:opacity-90"
               >
-                Join the Science Club
+                {joined ? 'Pay to unlock everything' : 'Join the Science Club'}
               </SmartLink>
               {membership === 'visitor' ? (
                 <Link to="/login?next=/virtual-science-lab" className="text-sm font-bold underline">
                   Already a member? Log in
                 </Link>
-              ) : (
+              ) : joined ? null : (
                 <Link to="/account" className="text-sm font-bold underline">
                   Already joined? See your membership
                 </Link>

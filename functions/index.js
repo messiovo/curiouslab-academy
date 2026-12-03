@@ -414,9 +414,10 @@ ${signOff}`
 <ul>
 <li><strong>When:</strong> live classes every Saturday, starting in March 2027</li>
 <li><strong>Time:</strong> 3:00 pm Nigeria time (2:00 pm UK, or 3:00 pm UK once the clocks change on 28 March)</li>
-<li><strong>Cost:</strong> free for the whole of March. After that, you choose whether to continue. Nothing is charged automatically.</li>
+<li><strong>Cost:</strong> live classes are free for the whole of March. After that, you choose whether to continue. Nothing is charged automatically.</li>
 </ul>
-<p>${child}'s Science Playground or Virtual Lab is already unlocked: just log in on our website. We'll send the class link and the start date on WhatsApp before the first class.</p>
+<p>While you wait, ${child} can explore <strong>Unit 1 of the Science Playground</strong> and our <strong>Virtual Microscope</strong> for free: just log in on our website. Every other unit unlocks when you become a paying member (${'₦'}15,000 a month).</p>
+<p>We'll send the class link and the start date on WhatsApp before the first class.</p>
 ${button(`${WEBSITE}/account`, 'Go to my account')}
 ${signOff}`;
 

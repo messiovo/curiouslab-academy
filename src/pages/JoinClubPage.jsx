@@ -174,7 +174,7 @@ const JoinClubPage = () => {
                   {waitlist
                     ? "We'll let you know as soon as the club opens in your country."
                     : freePeriod
-                      ? `${firstName} is in ${level?.name}, free until ${formatDay(new Date(CLUB_FREE_UNTIL.getTime() - 1))}. Their ${level?.space} unlocks in a few minutes. We'll send the class link before the first Saturday in March.`
+                      ? `${firstName} is in ${level?.name}, with free live classes until ${formatDay(new Date(CLUB_FREE_UNTIL.getTime() - 1))}. Playground Unit 1 and the Virtual Microscope are free to explore now; the rest unlock when you become a paying member. We'll send the class link before the first Saturday in March.`
                       : `${firstName} is in ${level?.name}. To start, pay for the first month from your account page; we'll unlock the ${level?.space} as soon as your payment is confirmed.`}
                 </p>
                 <Link to="/account" className="mt-2 rounded-full bg-brand px-6 py-3 font-bold text-white no-underline">

@@ -241,7 +241,7 @@ const MemberCard = ({ tab, item }) => {
         </span>
         {info.until && (
           <span className="hidden flex-shrink-0 text-sm text-muted sm:block">
-            {info.access === 'active' ? 'until' : 'ended'} {formatDay(info.kind === 'free' ? new Date(info.until.getTime() - 1) : info.until)}
+            {info.access === 'active' || info.kind === 'free' ? 'until' : 'ended'} {formatDay(info.kind === 'free' ? new Date(info.until.getTime() - 1) : info.until)}
           </span>
         )}
         <ChevronDown size={20} className={`flex-shrink-0 transition ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -313,7 +313,7 @@ const MemberCard = ({ tab, item }) => {
                 Give 1:1 student access
               </button>
             )}
-            {info.access === 'active' && !m.tutoringAccess && (
+            {(info.access === 'active' || info.kind === 'free') && !m.tutoringAccess && (
               <button
                 type="button"
                 disabled={busy}
