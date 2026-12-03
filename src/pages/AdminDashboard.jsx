@@ -14,6 +14,7 @@ import { db, storage } from '../firebase/firebase';
 import { getResumeLink } from '../firebase/application';
 import { ROLES, SUBJECTS, AGES, CURRICULA } from '../data/careers';
 import { describeMembership, KIND_LABELS, formatDay, CLUB_FREE_UNTIL } from '../utils/membership';
+import { useMembership } from '../context/MembershipContext';
 
 const APPLICANTS = 'artifacts/curiouslab-academy/public/data/applicants';
 
@@ -62,7 +63,9 @@ const TABS = [
     details: [
       ['Child', 'childName'], ['Grade or age', 'gradeOrAge'], ['Subject', 'subjectLabel'], ['Goal', 'goal'],
       ['Parent', 'parentName'], ['WhatsApp', 'whatsapp'], ['Email', 'email'], ['Country', 'country'], ['Message', 'message'],
+      ['Lab and Playground access', 'labAccess'],
     ],
+    note: 'Marking a booking Enrolled gives the family 1:1 student access to the Lab and Playground (matched by email).',
   },
   {
     id: 'club',
@@ -179,6 +182,7 @@ const addMonth = (d) => {
 };
 
 const MemberCard = ({ tab, item }) => {
+  const { user: me } = useMembership();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [customDate, setCustomDate] = useState('');
@@ -329,6 +333,26 @@ const MemberCard = ({ tab, item }) => {
                 <Mail size={16} aria-hidden="true" /> Email
               </a>
             )}
+            {me?.uid !== item.id && (
+              <button
+                type="button"
+                disabled={busy}
+                aria-label="Delete this account"
+                onClick={async () => {
+                  if (!window.confirm(`Delete ${tab.title(item)}'s account for good? Their login, membership and saved progress will be removed. This cannot be undone.`)) return;
+                  setBusy(true);
+                  try {
+                    await deleteDoc(doc(db, 'users', item.id));
+                  } catch (err) {
+                    alert(`Couldn't delete: ${err.message}`);
+                    setBusy(false);
+                  }
+                }}
+                className="ml-auto flex items-center gap-1.5 rounded-full px-3 py-2 font-bold text-[#C0392B] hover:bg-[#FDECEA]"
+              >
+                <Trash2 size={18} aria-hidden="true" /> Delete account
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -453,6 +477,8 @@ const ItemCard = ({ tab, item }) => {
                 </div>
               ))}
           </dl>
+
+          {tab.note && <p className="text-xs text-muted">{tab.note}</p>}
 
           {/* Screening */}
           {item.status === 'processing' && (

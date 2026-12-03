@@ -17,13 +17,14 @@
 // DEPLOY:
 //   firebase deploy --only functions
 
-const { onDocumentCreated } = require('firebase-functions/v2/firestore');
+const { onDocumentCreated, onDocumentUpdated, onDocumentWritten, onDocumentDeleted } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { defineSecret } = require('firebase-functions/params');
 const logger = require('firebase-functions/logger');
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
 const { getStorage } = require('firebase-admin/storage');
+const { getAuth } = require('firebase-admin/auth');
 const PDFParser = require('pdf2json');
 const mammoth = require('mammoth');
 
@@ -44,6 +45,10 @@ const REPLY_TO = 'mercy@curiouslabacademy.com'; // where applicants' replies go
 
 const INVITE_SCORE = 80; // 80+ → automatic interview invite
 const SHORTLIST_SCORE = 60; // 60–79 → Mercy reviews; below 60 → decline after the delay
+// Founding Science Club members (joining before this moment) get access free until it.
+// Keep in step with CLUB_FREE_UNTIL in src/utils/membership.js
+const CLUB_FREE_UNTIL = new Date('2027-04-01T00:00:00+01:00');
+
 const INVITE_DELAY_HOURS = 24; // strong applicants get the invite this long after applying (time for Mercy to look)
 const DECLINE_DELAY_HOURS = 48;
 
@@ -379,12 +384,30 @@ exports.onNewClubMember = onDocumentCreated({ document: 'clubMembers/{id}', regi
   if (!m) return;
   const child = esc(m.childName || 'your child');
   const waitlist = m.status === 'waitlist';
+  const freePeriod = Date.now() < CLUB_FREE_UNTIL.getTime();
+
+  // Give the family's account its membership (only the server and Mercy can do this)
+  if (m.uid && !waitlist) {
+    const userRef = db.collection('users').doc(m.uid);
+    const current = (await userRef.get()).data()?.membership || {};
+    const membership = { club: true, joinedAt: FieldValue.serverTimestamp() };
+    if (freePeriod) membership.freeUntil = Timestamp.fromDate(CLUB_FREE_UNTIL);
+    else if (!current.paidUntil && !current.tutoringAccess) membership.awaitingPayment = true;
+    await userRef.set({ membership }, { merge: true });
+  }
 
   const html = waitlist
     ? `<h2 style="margin-top:0;color:${BRAND};">You're on the waiting list, ${first(m.parentName)}!</h2>
 <p>Thank you for your interest in the CuriousLab Science Club for <strong>${child}</strong>.</p>
 <p>The club opens first for families in Nigeria and the UK. We'll email you as soon as places open in <strong>${esc(m.country)}</strong>.</p>
 <p>In the meantime, ${child} can try our free <a href="${WEBSITE}/virtual-science-lab/microscope" style="color:${BRAND};">virtual microscope</a>, or we can arrange one-on-one science lessons. Just reply to this email.</p>
+${signOff}`
+    : !freePeriod
+    ? `<h2 style="margin-top:0;color:${BRAND};">Welcome to the Science Club, ${first(m.parentName)}!</h2>
+<p>We've saved a place for <strong>${child}</strong>${m.level ? ` in ${esc(m.level)}` : ''}.</p>
+<p>To start, pay for the first month from your account page. We'll unlock everything as soon as your payment is confirmed, usually within a day.</p>
+${button(`${WEBSITE}/account`, 'Go to my account')}
+<p>Live classes are every Saturday at 3:00 pm Nigeria time. We'll send the class link on WhatsApp.</p>
 ${signOff}`
     : `<h2 style="margin-top:0;color:${BRAND};">Welcome to the Science Club, ${first(m.parentName)}!</h2>
 <p><strong>${child}</strong> has a place in the CuriousLab Science Club${m.level ? ` (${esc(m.level)})` : ''}.</p>
@@ -393,8 +416,8 @@ ${signOff}`
 <li><strong>Time:</strong> 3:00 pm Nigeria time (2:00 pm UK, or 3:00 pm UK once the clocks change on 28 March)</li>
 <li><strong>Cost:</strong> free for the whole of March. After that, you choose whether to continue. Nothing is charged automatically.</li>
 </ul>
-<p>We'll send the class link and the start date on WhatsApp before the first class.</p>
-${button(`${WEBSITE}/science-hub`, 'See what your child will explore')}
+<p>${child}'s Science Playground or Virtual Lab is already unlocked: just log in on our website. We'll send the class link and the start date on WhatsApp before the first class.</p>
+${button(`${WEBSITE}/account`, 'Go to my account')}
 ${signOff}`;
 
   await queueEmail(m.email, {
@@ -476,4 +499,84 @@ ${count.waiting ? `<li>🔄 Still being screened: <strong>${count.waiting}</stro
 ${button(`${WEBSITE}/admin`, 'Open the dashboard')}`;
 
   await queueEmail(ADMIN_EMAIL, { subject: `Daily summary: ${total} new – ${COMPANY}`, html: wrap(html) });
+});
+
+
+// ---------------------------------------------------------------------------
+// 5. One-on-one students: marking a booking "Enrolled" gives the family Lab/Playground access
+//    - If an account with the booking's email exists → access straight away.
+//    - If not → saved in "pendingAccess" and applied when they sign up with that email.
+// ---------------------------------------------------------------------------
+const normEmail = (e) => String(e || '').trim().toLowerCase();
+
+const findUserByEmail = async (email) => {
+  const wanted = normEmail(email);
+  if (!wanted) return null;
+  // Try the email as typed and in lower case (Firestore matching is exact)
+  for (const candidate of [...new Set([String(email).trim(), wanted])]) {
+    const snap = await db.collection('users').where('profile.email', '==', candidate).limit(1).get();
+    if (!snap.empty) return snap.docs[0];
+  }
+  return null;
+};
+
+exports.onBookingEnrolled = onDocumentUpdated({ document: 'bookings/{id}', region: REGION }, async (event) => {
+  const before = event.data?.before?.data() || {};
+  const after = event.data?.after?.data() || {};
+  if (before.followUp === 'enrolled' || after.followUp !== 'enrolled') return; // only when it changes to Enrolled
+  const email = normEmail(after.email);
+  if (!email) {
+    await event.data.after.ref.update({ labAccess: 'No email on this booking: give access from the Members tab' });
+    return;
+  }
+
+  const userDoc = await findUserByEmail(after.email);
+  if (userDoc) {
+    await userDoc.ref.set({ membership: { tutoringAccess: true, tutoringSince: FieldValue.serverTimestamp() } }, { merge: true });
+    await event.data.after.ref.update({ labAccess: `Given to the account ${email}` });
+  } else {
+    await db.collection('pendingAccess').doc(email).set({
+      tutoringAccess: true,
+      child: after.childName || '',
+      bookingId: event.params.id,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+    await event.data.after.ref.update({ labAccess: `Waiting: unlocks when they create an account with ${email}` });
+  }
+  logger.info(`Booking ${event.params.id} enrolled → access for ${email}`);
+});
+
+// When an account gets its email (on sign-up), apply any waiting access
+exports.applyPendingAccess = onDocumentWritten({ document: 'users/{uid}', region: REGION }, async (event) => {
+  const after = event.data?.after?.data();
+  if (!after) return; // account deleted
+  const email = normEmail(after.profile?.email);
+  if (!email || after.membership?.tutoringAccess) return;
+
+  const pendingRef = db.collection('pendingAccess').doc(email);
+  const pending = await pendingRef.get();
+  if (!pending.exists) return;
+
+  const bookingId = pending.data()?.bookingId;
+  await event.data.after.ref.set({ membership: { tutoringAccess: true, tutoringSince: FieldValue.serverTimestamp() } }, { merge: true });
+  await pendingRef.delete();
+  if (bookingId) {
+    await db.collection('bookings').doc(bookingId).update({ labAccess: `Given to the account ${email}` }).catch(() => {});
+  }
+  logger.info(`Pending 1:1 access applied to ${event.params.uid}`);
+});
+
+// ---------------------------------------------------------------------------
+// 6. Deleting a family in /admin → Members also deletes their login
+// ---------------------------------------------------------------------------
+exports.onAccountDeleted = onDocumentDeleted({ document: 'users/{uid}', region: REGION }, async (event) => {
+  const uid = event.params.uid;
+  try {
+    await getAuth().deleteUser(uid);
+    logger.info(`Deleted login for ${uid}`);
+  } catch (err) {
+    if (err.code !== 'auth/user-not-found') logger.error(`Couldn't delete login for ${uid}`, err);
+  }
+  // Remove their saved abacus progress too
+  await db.collection('userProgress').doc(uid).delete().catch(() => {});
 });
