@@ -7,7 +7,7 @@
 // so they never clash with the forms' own fields.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { collection, onSnapshot, doc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, onSnapshot, doc, updateDoc, deleteDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { ref, deleteObject } from 'firebase/storage';
 import { Search, MessageCircle, Mail, Trash2, Download, ChevronDown, Loader, Inbox } from 'lucide-react';
 import { db, storage } from '../firebase/firebase';
@@ -31,6 +31,7 @@ const MESSAGE_STATUSES = [
 const DECISIONS = [
   { id: 'new', label: 'New', tone: 'bg-[#FFF4B8] text-ink' },
   { id: 'shortlisted', label: 'Shortlisted', tone: 'bg-soft text-brand' },
+  { id: 'invite-pending', label: 'Invite pending', tone: 'bg-[#E8F6EE] text-[#1E8A4C]' },
   { id: 'invited', label: 'Invited', tone: 'bg-[#E8F6EE] text-[#1E8A4C]' },
   { id: 'not-a-fit', label: 'Not a fit', tone: 'bg-[#FDECEA] text-[#C0392B]' },
   { id: 'declined', label: 'Declined', tone: 'bg-line text-muted' },
@@ -179,6 +180,18 @@ const ItemCard = ({ tab, item }) => {
     }
   };
 
+  // Pending invite: move its send time to now; the hourly job sends it within 30 minutes
+  const sendInviteNow = async () => {
+    setBusy(true);
+    try {
+      await updateDoc(doc(db, tab.path, item.id), { inviteDueAt: Timestamp.now(), updatedAt: serverTimestamp() });
+    } catch (err) {
+      alert(`Couldn't update: ${err.message}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const remove = async () => {
     if (!window.confirm('Delete this entry for good? This cannot be undone.')) return;
     setBusy(true);
@@ -278,6 +291,22 @@ const ItemCard = ({ tab, item }) => {
               A polite decline email will be sent on <strong>{formatDate(item.declineDueAt)}</strong>. To stop it, mark this
               applicant as Shortlisted or Invited before then.
             </p>
+          )}
+          {status === 'invite-pending' && item.inviteDueAt && !item.inviteSentAt && (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[#E8F6EE] p-3 text-sm text-ink">
+              <span>
+                The interview invite will be sent on <strong>{formatDate(item.inviteDueAt)}</strong>. To cancel it, mark this
+                applicant as Shortlisted or Not a fit.
+              </span>
+              <button
+                type="button"
+                onClick={sendInviteNow}
+                disabled={busy}
+                className="rounded-full bg-[#1E8A4C] px-4 py-1.5 font-bold text-white"
+              >
+                Send now
+              </button>
+            </div>
           )}
           {item.inviteSentAt && <p className="text-sm text-[#1E8A4C]">✉️ Interview invite sent {formatDate(item.inviteSentAt)}</p>}
           {item.declineSentAt && <p className="text-sm text-muted">✉️ Decline email sent {formatDate(item.declineSentAt)}</p>}

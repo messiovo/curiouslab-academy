@@ -4,7 +4,7 @@
 // When someone applies on /careers:
 //   1. They get a "we've received your application" email straight away.
 //   2. Gemini reads their CV + form answers and scores them against THE ROLE THEY CHOSE.
-//   3. Score 80+  → interview invite email is sent automatically   (decision: "invited")
+//   3. Score 80+  → interview invite email goes out 24 HOURS later (decision: "invite-pending" → "invited")
 //      Score 60–79 → marked "shortlisted" for Mercy to review       (no email)
 //      Score < 60 → marked "not-a-fit"; a polite decline email goes out 2 DAYS later,
 //                   unless Mercy changes the decision in /admin before then.
@@ -44,6 +44,7 @@ const REPLY_TO = 'mercy@curiouslabacademy.com'; // where applicants' replies go
 
 const INVITE_SCORE = 80; // 80+ → automatic interview invite
 const SHORTLIST_SCORE = 60; // 60–79 → Mercy reviews; below 60 → decline after the delay
+const INVITE_DELAY_HOURS = 24; // strong applicants get the invite this long after applying (time for Mercy to look)
 const DECLINE_DELAY_HOURS = 48;
 
 // Tried in order; if one isn't available for your key, the next is used.
@@ -313,9 +314,8 @@ exports.screenApplicant = onDocumentCreated(
       };
 
       if (score >= INVITE_SCORE && INVITE_LINK_READY()) {
-        await queueEmail(a.email, EMAILS.invite(a, job));
-        update.decision = 'invited';
-        update.inviteSentAt = FieldValue.serverTimestamp();
+        update.decision = 'invite-pending';
+        update.inviteDueAt = Timestamp.fromMillis(Date.now() + INVITE_DELAY_HOURS * 3600 * 1000);
       } else if (score >= SHORTLIST_SCORE) {
         update.decision = 'shortlisted'; // also used for 80+ while the interview link isn't set yet
       } else {
@@ -338,15 +338,26 @@ function INVITE_LINK_READY() {
 }
 
 // ---------------------------------------------------------------------------
-// 2. Send delayed decline emails (every hour)
-//    Only for applicants still marked "not-a-fit" whose 2 days have passed.
+// 2. Send delayed invites and declines (checked every 30 minutes)
+//    Invites: applicants still "invite-pending" whose 24 hours have passed (or "Send now" in /admin).
+//    Declines: applicants still "not-a-fit" whose 2 days have passed.
 //    Change the decision in /admin before then and nothing is sent.
 // ---------------------------------------------------------------------------
-exports.sendPendingDeclines = onSchedule({ schedule: 'every 60 minutes', region: REGION }, async () => {
+exports.sendPendingEmails = onSchedule({ schedule: 'every 30 minutes', region: REGION }, async () => {
   const now = Timestamp.now();
-  const due = await db.collection(APPLICANTS).where('declineDueAt', '<=', now).get();
 
-  for (const docSnap of due.docs) {
+  const invites = await db.collection(APPLICANTS).where('inviteDueAt', '<=', now).get();
+  for (const docSnap of invites.docs) {
+    const a = docSnap.data();
+    if (a.decision !== 'invite-pending' || a.inviteSentAt) continue;
+    const job = JOBS[a.role] || JOBS.teacher;
+    await queueEmail(a.email, EMAILS.invite(a, job));
+    await docSnap.ref.update({ decision: 'invited', inviteSentAt: FieldValue.serverTimestamp() });
+    logger.info(`Invite sent to ${docSnap.id}`);
+  }
+
+  const declines = await db.collection(APPLICANTS).where('declineDueAt', '<=', now).get();
+  for (const docSnap of declines.docs) {
     const a = docSnap.data();
     if (a.decision !== 'not-a-fit' || a.declineSentAt) continue;
     const job = JOBS[a.role] || JOBS.teacher;
@@ -438,7 +449,7 @@ exports.dailySummary = onSchedule({ schedule: '0 18 * * *', timeZone: 'Africa/La
   const total = bookings.length + club.length + messages.length + schools.length + applicants.length;
   if (!total) return;
 
-  const count = { invited: 0, shortlisted: 0, 'not-a-fit': 0, error: 0, waiting: 0 };
+  const count = { 'invite-pending': 0, invited: 0, shortlisted: 0, 'not-a-fit': 0, error: 0, waiting: 0 };
   applicants.forEach((a) => {
     if (a.status === 'error') count.error += 1;
     else if (count[a.decision] !== undefined) count[a.decision] += 1;
@@ -456,7 +467,7 @@ ${section('🏫 School enquiries', schools, (q) =>
   `<strong>${esc(q.school)}</strong> · ${esc(q.name)}${q.role ? ` (${esc(q.role)})` : ''} · ${esc(q.location)}${waLink(q.phone)}`)}
 ${applicants.length ? `<h3 style="color:${BRAND};margin:24px 0 8px;">🧑‍🏫 Job applications (${applicants.length})</h3>
 <ul style="padding-left:18px;margin:0;">
-<li>✅ Invited to interview (80+): <strong>${count.invited}</strong></li>
+<li>✅ Strong (80+), invite goes out 24 hours after applying: <strong>${count['invite-pending'] + count.invited}</strong></li>
 <li>⭐ Shortlisted for you to review (60–79): <strong>${count.shortlisted}</strong></li>
 <li>⏳ Not a fit, decline goes out in 2 days: <strong>${count['not-a-fit']}</strong></li>
 <li>⚠️ Couldn't be screened, review by hand: <strong>${count.error}</strong></li>
