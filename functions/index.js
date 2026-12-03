@@ -334,7 +334,7 @@ exports.screenApplicant = onDocumentCreated(
 );
 
 function INVITE_LINK_READY() {
-  return INVITE_LINK.startsWith('http');
+  return INTERVIEW_LINK.startsWith('http');
 }
 
 // ---------------------------------------------------------------------------
