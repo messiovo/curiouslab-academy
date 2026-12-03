@@ -6,6 +6,7 @@ import { Sun, Moon, Menu, X, ChevronDown } from 'lucide-react';
 import SmartLink from './SmartLink';
 import { LINKS } from '../data/siteLinks';
 import { logout } from '../auth/authService';
+import { useMembership } from '../context/MembershipContext';
 
 import logoLight from '../assets/images/logo-light.svg';
 import logoDark from '../assets/images/logo-dark.svg';
@@ -85,6 +86,10 @@ const navLinkClass =
   'rounded-md px-3 py-2 font-semibold text-text transition-colors hover:text-brand dark:hover:text-secondary';
 
 const Navbar = ({ user }) => {
+  // Families who have joined (or 1:1 students with access) don't need the Join button
+  const { membership } = useMembership();
+  const joined = Boolean(user) && membership.kind !== 'none';
+
   const handleLogout = async () => {
     await logout();
     setIsMobileMenuOpen(false);
@@ -298,12 +303,14 @@ const Navbar = ({ user }) => {
               Log in
             </SmartLink>
           )}
-          <SmartLink
-            to={LINKS.joinClub}
-            className="hidden rounded-full bg-brand px-5 py-2.5 font-bold text-white transition hover:opacity-90 sm:block"
-          >
-            Join free in March
-          </SmartLink>
+          {!joined && (
+            <SmartLink
+              to={LINKS.joinClub}
+              className="hidden rounded-full bg-brand px-5 py-2.5 font-bold text-white transition hover:opacity-90 sm:block"
+            >
+              Join free in March
+            </SmartLink>
+          )}
           <button
             onClick={() => setIsMobileMenuOpen((o) => !o)}
             aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
@@ -382,12 +389,14 @@ const Navbar = ({ user }) => {
                 ))}
 
                 <motion.li variants={menuItemVariants} className="flex flex-col gap-3 pt-2">
-                  <SmartLink
-                    to={LINKS.joinClub}
-                    className="block rounded-full bg-brand py-3 text-center font-bold text-white"
-                  >
-                    Join free in March
-                  </SmartLink>
+                  {!joined && (
+                    <SmartLink
+                      to={LINKS.joinClub}
+                      className="block rounded-full bg-brand py-3 text-center font-bold text-white"
+                    >
+                      Join free in March
+                    </SmartLink>
+                  )}
                   {user ? (
                     <>
                       <SmartLink to={LINKS.account} className="block py-2 text-center font-semibold">

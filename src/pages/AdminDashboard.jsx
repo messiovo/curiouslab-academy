@@ -13,7 +13,7 @@ import { Search, MessageCircle, Mail, Trash2, Download, ChevronDown, Loader, Inb
 import { db, storage } from '../firebase/firebase';
 import { getResumeLink } from '../firebase/application';
 import { ROLES, SUBJECTS, AGES, CURRICULA } from '../data/careers';
-import { describeMembership, KIND_LABELS, formatDay } from '../utils/membership';
+import { describeMembership, KIND_LABELS, formatDay, CLUB_FREE_UNTIL } from '../utils/membership';
 
 const APPLICANTS = 'artifacts/curiouslab-academy/public/data/applicants';
 
@@ -285,6 +285,21 @@ const MemberCard = ({ tab, item }) => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {!m.freeUntil && Date.now() < CLUB_FREE_UNTIL.getTime() && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  save(
+                    { 'membership.club': true, 'membership.freeUntil': Timestamp.fromDate(CLUB_FREE_UNTIL), 'membership.awaitingPayment': false },
+                    'Give this family free founding membership until 31 March?'
+                  )
+                }
+                className="rounded-full bg-secondary px-4 py-2 font-bold text-ink"
+              >
+                Give free founding membership
+              </button>
+            )}
             {m.tutoringAccess ? (
               <button type="button" disabled={busy} onClick={() => save({ 'membership.tutoringAccess': false }, 'Remove one-on-one student access?')} className="rounded-full border-2 border-line px-4 py-2 font-bold">
                 Remove 1:1 student access
