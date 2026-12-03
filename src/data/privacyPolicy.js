@@ -69,7 +69,7 @@ export const SECTIONS = [
           'To run the Science Club, including recorded sessions for members to catch up.',
           'To manage memberships, payments and access to our interactive tools.',
           'To answer your questions and support requests.',
-          'To review job applications and hire teachers and staff.',
+          'To review job applications and hire teachers and staff. An AI tool (Google Gemini) reads CVs and application answers and suggests how well they match the role. Applicants can always ask for a member of our team to review their application.',
           'To keep our website and services secure and improve our lessons and resources.',
           'To send news about our programmes, only if you have agreed to receive it.',
         ],
@@ -118,7 +118,7 @@ export const SECTIONS = [
       {
         list: [
           "Our teachers, who see the details they need to teach your child.",
-          'Google (Google Classroom, Google Meet and Firebase/Google Cloud), which runs our lessons and stores our website data.',
+          'Google (Google Classroom, Google Meet and Firebase/Google Cloud), which runs our lessons and stores our website data, and Google Gemini, which helps us review job applications.',
           'WhatsApp (Meta), because our forms open a WhatsApp message to us and we use WhatsApp to talk with families.',
           'Paystack, which processes payments (from January 2027). Card and bank details go straight to Paystack and are never seen or stored by us.',
           'YouTube, which shows the learning videos on our website.',

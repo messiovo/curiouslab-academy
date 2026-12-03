@@ -26,13 +26,11 @@
       }
     ]
   },
-  
   "functions": {
     "source": "functions",
-       "runtime": "nodejs20",
-     "region": "europe-west1"
+    "runtime": "nodejs22"
   },
-   "storage": {
+  "storage": {
     "rules": "storage.rules"
   }
 }

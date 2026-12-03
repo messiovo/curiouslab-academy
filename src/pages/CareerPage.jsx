@@ -191,7 +191,7 @@ const CareersPage = () => {
           <CheckCircle size={56} className="text-[#1E8A4C]" aria-hidden="true" />
           <h1 className="font-display text-3xl font-extrabold">Application sent!</h1>
           <p className="leading-relaxed text-muted">
-            Thank you for applying to CuriousLab. We'll review your application and contact you by email or WhatsApp.
+            Thank you for applying to CuriousLab. Check your email: we've sent you a confirmation, and we'll be in touch within a few days.
           </p>
           <button
             type="button"
@@ -402,7 +402,8 @@ const CareersPage = () => {
                 {sending ? 'Sending your application…' : 'Send my application'}
               </button>
               <p className="text-center text-sm text-muted sm:col-span-2">
-                We'll review your application and contact you by email or WhatsApp.
+                We'll email you as soon as we receive your application. We use an AI tool to help review applications;
+                you can always ask for a member of our team to review yours.
               </p>
             </form>
           </div>

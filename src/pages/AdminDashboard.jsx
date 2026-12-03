@@ -1,591 +1,515 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Users, 
-  CheckCircle, 
-  XCircle, 
-  Clock, 
-  AlertCircle,
-  TrendingUp,
-  FileText,
-  Mail,
-  Phone,
-  Linkedin,
-  Globe,
-  Calendar,
-  Download,
-  Sun,
-  Moon
-} from 'lucide-react';
-import { subscribeToApplicants, getResumeLink } from '../firebase/application';
+// src/pages/AdminDashboard.jsx
+// Owner-only dashboard (route: /admin). Tabs for every form on the site.
+// Each entry: search, status (New → Contacted → …), WhatsApp / email buttons, delete.
+// Applicants: filters by role, subject, age group and curriculum, Download CV, Invite / Shortlist / Decline.
+//
+// Statuses are saved in a field called "followUp" (forms) or "decision" (applicants),
+// so they never clash with the forms' own fields.
 
-const AdminDashboard = () => {
-  const [applicants, setApplicants] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedApplicant, setSelectedApplicant] = useState(null);
-  const [filterStatus, setFilterStatus] = useState('all');
-  const [darkMode, setDarkMode] = useState(false);
-  const [loadError, setLoadError] = useState('');
+import React, { useEffect, useMemo, useState } from 'react';
+import { collection, onSnapshot, doc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { ref, deleteObject } from 'firebase/storage';
+import { Search, MessageCircle, Mail, Trash2, Download, ChevronDown, Loader, Inbox } from 'lucide-react';
+import { db, storage } from '../firebase/firebase';
+import { getResumeLink } from '../firebase/application';
+import { ROLES, SUBJECTS, AGES, CURRICULA } from '../data/careers';
 
-  // Check system preference or saved preference on component mount
-  useEffect(() => {
-    const savedTheme = localStorage.getItem('theme');
-    const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    
-    if (savedTheme === 'dark' || (!savedTheme && systemPrefersDark)) {
-      setDarkMode(true);
-      document.documentElement.classList.add('dark');
-    } else {
-      setDarkMode(false);
-      document.documentElement.classList.remove('dark');
-    }
-  }, []);
+const APPLICANTS = 'artifacts/curiouslab-academy/public/data/applicants';
 
-  useEffect(() => {
-    const unsubscribe = subscribeToApplicants(
-      (data) => {
-        setApplicants(data);
-        setLoadError('');
-        setLoading(false);
-      },
-      {},
-      (error) => {
-        setLoadError(error.code === 'permission-denied'
-          ? "You don't have permission to see applications. Make sure you're logged in with the owner account."
-          : `Couldn't load applications: ${error.message}`);
-        setLoading(false);
-      }
-    );
+// ---------- Tab set-up ----------
+const FORM_STATUSES = [
+  { id: 'new', label: 'New', tone: 'bg-[#FFF4B8] text-ink' },
+  { id: 'contacted', label: 'Contacted', tone: 'bg-soft text-brand' },
+  { id: 'enrolled', label: 'Enrolled', tone: 'bg-[#E8F6EE] text-[#1E8A4C]' },
+  { id: 'closed', label: 'Closed', tone: 'bg-line text-muted' },
+];
+const MESSAGE_STATUSES = [
+  { id: 'new', label: 'New', tone: 'bg-[#FFF4B8] text-ink' },
+  { id: 'replied', label: 'Replied', tone: 'bg-[#E8F6EE] text-[#1E8A4C]' },
+  { id: 'closed', label: 'Closed', tone: 'bg-line text-muted' },
+];
+const DECISIONS = [
+  { id: 'new', label: 'New', tone: 'bg-[#FFF4B8] text-ink' },
+  { id: 'shortlisted', label: 'Shortlisted', tone: 'bg-soft text-brand' },
+  { id: 'invited', label: 'Invited', tone: 'bg-[#E8F6EE] text-[#1E8A4C]' },
+  { id: 'not-a-fit', label: 'Not a fit', tone: 'bg-[#FDECEA] text-[#C0392B]' },
+  { id: 'declined', label: 'Declined', tone: 'bg-line text-muted' },
+];
 
-    return () => unsubscribe();
-  }, []);
+const TABS = [
+  {
+    id: 'bookings',
+    label: 'Bookings',
+    path: 'bookings',
+    dateField: 'createdAt',
+    statusField: 'followUp',
+    statuses: FORM_STATUSES,
+    title: (d) => `${d.childName || 'Child'} · ${d.subjectLabel || d.subject || ''}`,
+    subtitle: (d) => [d.gradeOrAge && `Grade/age ${d.gradeOrAge}`, d.country, d.parentName && `Parent: ${d.parentName}`].filter(Boolean).join(' · '),
+    phone: (d) => d.whatsapp,
+    email: (d) => d.email,
+    details: [
+      ['Child', 'childName'], ['Grade or age', 'gradeOrAge'], ['Subject', 'subjectLabel'], ['Goal', 'goal'],
+      ['Parent', 'parentName'], ['WhatsApp', 'whatsapp'], ['Email', 'email'], ['Country', 'country'], ['Message', 'message'],
+    ],
+  },
+  {
+    id: 'club',
+    label: 'Science Club',
+    path: 'clubMembers',
+    dateField: 'createdAt',
+    statusField: 'followUp',
+    statuses: FORM_STATUSES,
+    title: (d) => `${d.childName || 'Child'} · age ${d.age || '?'}`,
+    subtitle: (d) => [d.level, d.country, d.status === 'waitlist' ? 'Waitlist' : 'Free in March', d.parentName && `Parent: ${d.parentName}`].filter(Boolean).join(' · '),
+    phone: (d) => d.whatsapp,
+    email: (d) => d.email,
+    details: [
+      ['Child', 'childName'], ['Age', 'age'], ['Level', 'level'], ['Sign-up type', 'status'], ['Parent', 'parentName'],
+      ['WhatsApp', 'whatsapp'], ['Email', 'email'], ['Country', 'country'], ['Agreed to terms', 'agreeTerms'], ['Adult nearby', 'adultNearby'],
+    ],
+  },
+  {
+    id: 'messages',
+    label: 'Messages',
+    path: 'messages',
+    dateField: 'createdAt',
+    statusField: 'followUp',
+    statuses: MESSAGE_STATUSES,
+    title: (d) => `${d.name || 'Someone'} · ${d.topic || 'Message'}`,
+    subtitle: (d) => (d.message || '').slice(0, 120),
+    phone: () => null,
+    email: (d) => d.email,
+    details: [['Name', 'name'], ['Email', 'email'], ['Topic', 'topic'], ['Message', 'message']],
+  },
+  {
+    id: 'schools',
+    label: 'Schools',
+    path: 'schoolEnquiries',
+    dateField: 'createdAt',
+    statusField: 'followUp',
+    statuses: FORM_STATUSES,
+    title: (d) => d.school || 'School',
+    subtitle: (d) => [d.name, d.role, d.location, d.students && `${d.students} pupils`].filter(Boolean).join(' · '),
+    phone: (d) => d.phone,
+    email: (d) => d.email,
+    details: [
+      ['School', 'school'], ['Contact', 'name'], ['Role', 'role'], ['Email', 'email'], ['Phone', 'phone'],
+      ['Location', 'location'], ['Pupils', 'students'], ['Interested in', 'interests'], ['Message', 'message'],
+    ],
+  },
+  {
+    id: 'applicants',
+    label: 'Applicants',
+    path: APPLICANTS,
+    dateField: 'appliedAt',
+    statusField: 'decision',
+    statuses: DECISIONS,
+    title: (d) => `${d.evaluation?.fit_score !== undefined ? `${d.evaluation.fit_score}/100 · ` : ''}${d.fullName || 'Applicant'} · ${d.position || d.roleTitle || ''}`,
+    subtitle: (d) => [d.location, d.experience && `${d.experience} experience`, (d.subjects || []).join(', ')].filter(Boolean).join(' · '),
+    phone: (d) => d.phone,
+    email: (d) => d.email,
+    details: [
+      ['Role', 'position'], ['Email', 'email'], ['Phone', 'phone'], ['Location', 'location'], ['Experience', 'experience'],
+      ['Subjects', 'subjects'], ['Ages', 'ages'], ['Curricula', 'curricula'], ['Availability', 'availability'],
+      ['Intro video', 'introVideo'], ['Platforms', 'platforms'], ['Tools', 'tools'], ['Portfolio', 'portfolio'],
+      ['LinkedIn', 'linkedIn'], ['Why CuriousLab', 'coverLetter'],
+    ],
+  },
+];
 
-  const toggleDarkMode = () => {
-    const newDarkMode = !darkMode;
-    setDarkMode(newDarkMode);
-    
-    if (newDarkMode) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
-    }
-  };
+// ---------- Helpers ----------
+const toDate = (t) => (t?.toDate ? t.toDate() : t ? new Date(t) : null);
+const formatDate = (t) => {
+  const d = toDate(t);
+  return d ? d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '';
+};
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'screened':
-        return 'bg-green-100 text-green-800 border-green-300 dark:bg-green-900 dark:text-green-200 dark:border-green-700';
-      case 'pending':
-        return 'bg-yellow-100 text-yellow-800 border-yellow-300 dark:bg-yellow-900 dark:text-yellow-200 dark:border-yellow-700';
-      case 'error':
-        return 'bg-red-100 text-red-800 border-red-300 dark:bg-red-900 dark:text-red-200 dark:border-red-700';
-      default:
-        return 'bg-gray-100 text-gray-800 border-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600';
-    }
-  };
+// "0706 648 9259" (Nigeria) → "2347066489259"; "+44 7700…" → "447700…"
+const waNumber = (phone) => {
+  if (!phone) return null;
+  let digits = String(phone).replace(/\D/g, '');
+  if (digits.length === 11 && digits.startsWith('0')) digits = `234${digits.slice(1)}`;
+  return digits.length >= 8 ? digits : null;
+};
 
-  const getRecommendationColor = (recommendation) => {
-    switch (recommendation) {
-      case 'STRONG_FIT':
-        return 'bg-green-500 text-white dark:bg-green-600';
-      case 'GOOD_FIT':
-        return 'bg-blue-500 text-white dark:bg-blue-600';
-      case 'MAYBE':
-        return 'bg-yellow-500 text-white dark:bg-yellow-600';
-      case 'NOT_FIT':
-        return 'bg-red-500 text-white dark:bg-red-600';
-      default:
-        return 'bg-gray-500 text-white dark:bg-gray-600';
-    }
-  };
+const showValue = (v) => {
+  if (v === true) return 'Yes';
+  if (v === false) return 'No';
+  if (Array.isArray(v)) return v.join(', ');
+  return String(v);
+};
 
-  const getRecommendationLabel = (recommendation) => {
-    return recommendation?.replace('_', ' ') || 'N/A';
-  };
+const statusOf = (tab, item) => item[tab.statusField] || 'new';
 
-  const filteredApplicants = applicants.filter(applicant => {
-    if (filterStatus === 'all') return true;
-    return applicant.status === filterStatus;
-  });
+// ---------- Small pieces ----------
+const Select = ({ label, value, onChange, options }) => (
+  <label className="flex flex-col gap-1 text-sm font-bold">
+    {label}
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="rounded-xl border-2 border-line bg-bg px-3 py-2 font-medium text-text outline-none focus:border-brand"
+    >
+      <option value="">All</option>
+      {options.map((o) => (
+        <option key={o}>{o}</option>
+      ))}
+    </select>
+  </label>
+);
 
-  const stats = {
-    total: applicants.length,
-    screened: applicants.filter(a => a.status === 'screened').length,
-    pending: applicants.filter(a => a.status === 'pending').length,
-    errors: applicants.filter(a => a.status === 'error').length,
-    strongFit: applicants.filter(a => a.evaluation?.recommendation === 'STRONG_FIT').length
-  };
+const ItemCard = ({ tab, item }) => {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const status = statusOf(tab, item);
+  const statusInfo = tab.statuses.find((s) => s.id === status) || tab.statuses[0];
+  const wa = waNumber(tab.phone(item));
+  const email = tab.email(item);
+  const firstName = (item.parentName || item.name || item.fullName || '').split(' ')[0];
 
-  const openResume = async (applicant) => {
+  const setStatus = async (value) => {
+    setBusy(true);
     try {
-      const url = await getResumeLink(applicant);
+      await updateDoc(doc(db, tab.path, item.id), { [tab.statusField]: value, updatedAt: serverTimestamp() });
+    } catch (err) {
+      alert(`Couldn't update: ${err.message}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    if (!window.confirm('Delete this entry for good? This cannot be undone.')) return;
+    setBusy(true);
+    try {
+      if (item.resumePath) await deleteObject(ref(storage, item.resumePath)).catch(() => {});
+      await deleteDoc(doc(db, tab.path, item.id));
+    } catch (err) {
+      alert(`Couldn't delete: ${err.message}`);
+      setBusy(false);
+    }
+  };
+
+  const openCv = async () => {
+    try {
+      const url = await getResumeLink(item);
       if (url) window.open(url, '_blank', 'noopener');
       else alert('No CV was attached to this application.');
     } catch (err) {
-      console.error('Could not open CV:', err);
-      alert('Could not open the CV. Please try again.');
+      alert(`Couldn't open the CV: ${err.message}`);
     }
   };
 
-  const formatDate = (timestamp) => {
-    if (!timestamp) return 'N/A';
-    const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
-    return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 dark:border-blue-400 mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading applications...</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-6 transition-colors duration-200">
-      <div className="max-w-7xl mx-auto">
-        {/* Header with Theme Toggle */}
-        <div className="flex justify-between items-start mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">Application Dashboard</h1>
-            <p className="text-gray-600 dark:text-gray-400">AI-powered resume screening results</p>
-          </div>
-          
-        </div>
+    <li className="rounded-2xl border-2 border-line bg-card-bg">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="flex w-full items-start gap-3 p-4 text-left"
+      >
+        <span className={`mt-0.5 flex-shrink-0 rounded-full px-2.5 py-1 text-xs font-extrabold ${statusInfo.tone}`}>
+          {statusInfo.label}
+        </span>
+        <span className="min-w-0 flex-1">
+          <strong className="block truncate">{tab.title(item)}</strong>
+          <span className="block truncate text-sm text-muted">{tab.subtitle(item)}</span>
+        </span>
+        <span className="hidden flex-shrink-0 text-sm text-muted sm:block">{formatDate(item[tab.dateField])}</span>
+        <ChevronDown size={20} className={`flex-shrink-0 transition ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
 
-        {loadError && (
-          <div className="mb-6 rounded-lg border border-red-300 bg-red-50 p-4 text-red-800 dark:border-red-700 dark:bg-red-900 dark:text-red-100">
-            {loadError}
-          </div>
-        )}
+      {open && (
+        <div className="flex flex-col gap-4 border-t-2 border-line p-4">
+          <p className="text-sm text-muted sm:hidden">{formatDate(item[tab.dateField])}</p>
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 transition-colors duration-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-gray-500 dark:text-gray-400 text-sm">Total</p>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">{stats.total}</p>
-              </div>
-              <Users className="w-8 h-8 text-blue-600 dark:text-blue-400" />
-            </div>
-          </div>
-
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 transition-colors duration-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-gray-500 dark:text-gray-400 text-sm">Screened</p>
-                <p className="text-2xl font-bold text-green-600 dark:text-green-400">{stats.screened}</p>
-              </div>
-              <CheckCircle className="w-8 h-8 text-green-600 dark:text-green-400" />
-            </div>
-          </div>
-
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 transition-colors duration-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-gray-500 dark:text-gray-400 text-sm">Pending</p>
-                <p className="text-2xl font-bold text-yellow-600 dark:text-yellow-400">{stats.pending}</p>
-              </div>
-              <Clock className="w-8 h-8 text-yellow-600 dark:text-yellow-400" />
-            </div>
-          </div>
-
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 transition-colors duration-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-gray-500 dark:text-gray-400 text-sm">Errors</p>
-                <p className="text-2xl font-bold text-red-600 dark:text-red-400">{stats.errors}</p>
-              </div>
-              <AlertCircle className="w-8 h-8 text-red-600 dark:text-red-400" />
-            </div>
-          </div>
-
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 transition-colors duration-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-gray-500 dark:text-gray-400 text-sm">Strong Fit</p>
-                <p className="text-2xl font-bold text-green-600 dark:text-green-400">{stats.strongFit}</p>
-              </div>
-              <TrendingUp className="w-8 h-8 text-green-600 dark:text-green-400" />
-            </div>
-          </div>
-        </div>
-
-        {/* Filter Tabs */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow mb-6 p-4 transition-colors duration-200">
-          <div className="flex gap-2 flex-wrap">
-            <button
-              onClick={() => setFilterStatus('all')}
-              className={`px-4 py-2 rounded-lg font-medium transition ${
-                filterStatus === 'all' 
-                  ? 'bg-blue-600 text-white' 
-                  : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-              }`}
-            >
-              All ({stats.total})
-            </button>
-            <button
-              onClick={() => setFilterStatus('screened')}
-              className={`px-4 py-2 rounded-lg font-medium transition ${
-                filterStatus === 'screened' 
-                  ? 'bg-green-600 text-white' 
-                  : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-              }`}
-            >
-              Screened ({stats.screened})
-            </button>
-            <button
-              onClick={() => setFilterStatus('pending')}
-              className={`px-4 py-2 rounded-lg font-medium transition ${
-                filterStatus === 'pending' 
-                  ? 'bg-yellow-600 text-white' 
-                  : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-              }`}
-            >
-              Pending ({stats.pending})
-            </button>
-            <button
-              onClick={() => setFilterStatus('error')}
-              className={`px-4 py-2 rounded-lg font-medium transition ${
-                filterStatus === 'error' 
-                  ? 'bg-red-600 text-white' 
-                  : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-              }`}
-            >
-              Errors ({stats.errors})
-            </button>
-          </div>
-        </div>
-
-        {/* Applicants List */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden transition-colors duration-200">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50 dark:bg-gray-700 border-b dark:border-gray-600">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Candidate
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Applied
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Fit Score
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Recommendation
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200 dark:divide-gray-600">
-                {filteredApplicants.length === 0 ? (
-                  <tr>
-                    <td colSpan="6" className="px-6 py-8 text-center text-gray-500 dark:text-gray-400">
-                      No applications found
-                    </td>
-                  </tr>
-                ) : (
-                  filteredApplicants.map((applicant) => (
-                    <tr key={applicant.id} className="hover:bg-gray-50 dark:hover:bg-gray-700 transition">
-                      <td className="px-6 py-4">
-                        <div className="flex items-center">
-                          <div className="flex-shrink-0 h-10 w-10 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
-                            <span className="text-blue-600 dark:text-blue-300 font-semibold">
-                              {applicant.fullName?.charAt(0) || '?'}
-                            </span>
-                          </div>
-                          <div className="ml-4">
-                            <div className="text-sm font-medium text-gray-900 dark:text-white">
-                              {applicant.fullName}
-                            </div>
-                            <div className="text-sm text-gray-500 dark:text-gray-400">{applicant.email}</div>
-                            {applicant.position && (
-                              <div className="text-xs font-semibold text-blue-600 dark:text-blue-300">{applicant.position}</div>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                        {formatDate(applicant.appliedAt)}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`px-2 py-1 text-xs font-semibold rounded-full border ${getStatusColor(applicant.status)}`}>
-                          {applicant.status?.toUpperCase()}
-                        </span>
-                        {applicant.emailSent && (
-                          <span className="ml-2 px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800 border border-green-300 dark:bg-green-900 dark:text-green-200 dark:border-green-700">
-                            ✉ EMAIL SENT
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        {applicant.evaluation?.fit_score !== undefined ? (
-                          <div className="flex items-center">
-                            <div className="w-16 bg-gray-200 dark:bg-gray-700 rounded-full h-2 mr-2">
-                              <div
-                                className="bg-blue-600 dark:bg-blue-400 h-2 rounded-full"
-                                style={{ width: `${applicant.evaluation.fit_score}%` }}
-                              />
-                            </div>
-                            <span className="text-sm font-medium text-gray-900 dark:text-white">
-                              {applicant.evaluation.fit_score}
-                            </span>
-                          </div>
-                        ) : (
-                          <span className="text-sm text-gray-400">N/A</span>
-                        )}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        {applicant.evaluation?.recommendation ? (
-                          <span className={`px-2 py-1 text-xs font-semibold rounded ${getRecommendationColor(applicant.evaluation.recommendation)}`}>
-                            {getRecommendationLabel(applicant.evaluation.recommendation)}
-                          </span>
-                        ) : (
-                          <span className="text-sm text-gray-400">N/A</span>
-                        )}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm">
-                        <button
-                          onClick={() => setSelectedApplicant(applicant)}
-                          className="text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 font-medium"
-                        >
-                          View Details
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      {/* Detail Modal */}
-      {selectedApplicant && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white dark:bg-gray-800 rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto transition-colors duration-200">
-            <div className="p-6">
-              {/* Header */}
-              <div className="flex justify-between items-start mb-6">
-                <div>
-                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-                    {selectedApplicant.fullName}
-                  </h2>
-                  <div className="flex gap-2">
-                    <span className={`px-3 py-1 text-sm font-semibold rounded-full border ${getStatusColor(selectedApplicant.status)}`}>
-                      {selectedApplicant.status?.toUpperCase()}
-                    </span>
-                    {selectedApplicant.evaluation?.recommendation && (
-                      <span className={`px-3 py-1 text-sm font-semibold rounded ${getRecommendationColor(selectedApplicant.evaluation.recommendation)}`}>
-                        {getRecommendationLabel(selectedApplicant.evaluation.recommendation)}
-                      </span>
+          {/* Details */}
+          <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+            {tab.details
+              .filter(([, key]) => item[key] !== undefined && item[key] !== '' && !(Array.isArray(item[key]) && !item[key].length))
+              .map(([label, key]) => (
+                <div key={key} className={key === 'message' || key === 'coverLetter' ? 'sm:col-span-2' : ''}>
+                  <dt className="font-bold">{label}</dt>
+                  <dd className="whitespace-pre-line text-muted">
+                    {String(item[key]).startsWith('http') ? (
+                      <a href={item[key]} target="_blank" rel="noopener noreferrer" className="break-all text-brand underline dark:text-primary">
+                        {item[key]}
+                      </a>
+                    ) : (
+                      showValue(item[key])
                     )}
-                  </div>
+                  </dd>
                 </div>
-                <button
-                  onClick={() => setSelectedApplicant(null)}
-                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-                >
-                  <XCircle className="w-6 h-6" />
-                </button>
-              </div>
+              ))}
+          </dl>
 
-              {/* Contact Info */}
-              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 mb-6">
-                <h3 className="font-semibold text-gray-900 dark:text-white mb-3">Contact Information</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="flex items-center gap-2 text-sm">
-                    <Mail className="w-4 h-4 text-gray-400" />
-                    <a href={`mailto:${selectedApplicant.email}`} className="text-blue-600 dark:text-blue-400 hover:underline">
-                      {selectedApplicant.email}
-                    </a>
+          {/* Screening */}
+          {item.status === 'processing' && (
+            <p className="rounded-xl bg-soft p-3 text-sm dark:bg-deep">⏳ The AI is screening this application…</p>
+          )}
+          {item.status === 'error' && (
+            <p className="rounded-xl bg-[#FDECEA] p-3 text-sm text-[#C0392B]">
+              ⚠️ Couldn't be screened automatically{item.error ? ` (${item.error})` : ''}. Please review this one by hand.
+            </p>
+          )}
+          {item.evaluation?.fit_score !== undefined && (
+            <div className="flex flex-col gap-2 rounded-xl bg-soft p-4 text-sm dark:bg-deep">
+              <strong className="text-base">AI suggestion: {item.evaluation.fit_score}/100</strong>
+              {item.evaluation.summary && <p className="text-muted">{item.evaluation.summary}</p>}
+              {[
+                ['Strengths', item.evaluation.strengths],
+                ['Concerns', item.evaluation.concerns || item.evaluation.weaknesses],
+                ['Ask about in the interview', item.evaluation.interview_focus],
+              ]
+                .filter(([, list]) => list && list.length)
+                .map(([label, list]) => (
+                  <div key={label}>
+                    <strong>{label}</strong>
+                    <ul className="list-disc pl-5 text-muted">
+                      {list.map((x) => <li key={x}>{x}</li>)}
+                    </ul>
                   </div>
-                  <div className="flex items-center gap-2 text-sm">
-                    <Phone className="w-4 h-4 text-gray-400" />
-                    <span className="text-gray-700 dark:text-gray-300">{selectedApplicant.phone}</span>
-                  </div>
-                  {selectedApplicant.linkedIn && (
-                    <div className="flex items-center gap-2 text-sm">
-                      <Linkedin className="w-4 h-4 text-gray-400" />
-                      <a href={selectedApplicant.linkedIn} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">
-                        LinkedIn Profile
-                      </a>
-                    </div>
-                  )}
-                  {selectedApplicant.portfolio && (
-                    <div className="flex items-center gap-2 text-sm">
-                      <Globe className="w-4 h-4 text-gray-400" />
-                      <a href={selectedApplicant.portfolio} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">
-                        Portfolio
-                      </a>
-                    </div>
-                  )}
-                  <div className="flex items-center gap-2 text-sm">
-                    <Calendar className="w-4 h-4 text-gray-400" />
-                    <span className="text-gray-700 dark:text-gray-300">Experience: {selectedApplicant.experience}</span>
-                  </div>
-                  {(selectedApplicant.resumeURL || selectedApplicant.resumePath) && (
-                    <div className="flex items-center gap-2 text-sm">
-                      <FileText className="w-4 h-4 text-gray-400" />
-                      <button
-                        type="button"
-                        onClick={() => openResume(selectedApplicant)}
-                        className="text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1"
-                      >
-                        Download CV <Download className="w-3 h-3" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {/* Application details (role, subjects, etc.) */}
-                <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-gray-700 dark:text-gray-300">
-                  {[
-                    ['Role', selectedApplicant.position],
-                    ['Location', selectedApplicant.location],
-                    ['Subjects', selectedApplicant.subjects],
-                    ['Ages', selectedApplicant.ages],
-                    ['Curricula', selectedApplicant.curricula],
-                    ['Availability', selectedApplicant.availability],
-                    ['Platforms', selectedApplicant.platforms],
-                    ['Tools', selectedApplicant.tools],
-                    ['Intro video', selectedApplicant.introVideo],
-                  ]
-                    .filter(([, v]) => v && (!Array.isArray(v) || v.length))
-                    .map(([label, v]) => (
-                      <div key={label}>
-                        <span className="font-semibold text-gray-900 dark:text-white">{label}: </span>
-                        {Array.isArray(v) ? v.join(', ') : String(v).startsWith('http') ? (
-                          <a href={v} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">{v}</a>
-                        ) : v}
-                      </div>
-                    ))}
-                </div>
-              </div>
-
-              {/* AI Evaluation */}
-              {selectedApplicant.evaluation && (
-                <div className="space-y-6">
-                  {/* Fit Score */}
-                  <div>
-                    <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Fit Score</h3>
-                    <div className="flex items-center gap-4">
-                      <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-4">
-                        <div
-                          className="bg-blue-600 dark:bg-blue-400 h-4 rounded-full transition-all"
-                          style={{ width: `${selectedApplicant.evaluation.fit_score}%` }}
-                        />
-                      </div>
-                      <span className="text-2xl font-bold text-gray-900 dark:text-white">
-                        {selectedApplicant.evaluation.fit_score}/100
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Summary */}
-                  {selectedApplicant.evaluation.summary && (
-                    <div>
-                      <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Summary</h3>
-                      <p className="text-gray-700 dark:text-gray-300">{selectedApplicant.evaluation.summary}</p>
-                    </div>
-                  )}
-
-                  {/* Strengths */}
-                  {selectedApplicant.evaluation.strengths && selectedApplicant.evaluation.strengths.length > 0 && (
-                    <div>
-                      <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Strengths</h3>
-                      <ul className="space-y-2">
-                        {selectedApplicant.evaluation.strengths.map((strength, idx) => (
-                          <li key={idx} className="flex items-start gap-2 text-gray-700 dark:text-gray-300">
-                            <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
-                            <span>{strength}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {/* Weaknesses */}
-                  {selectedApplicant.evaluation.weaknesses && selectedApplicant.evaluation.weaknesses.length > 0 && (
-                    <div>
-                      <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Areas for Improvement</h3>
-                      <ul className="space-y-2">
-                        {selectedApplicant.evaluation.weaknesses.map((weakness, idx) => (
-                          <li key={idx} className="flex items-start gap-2 text-gray-700 dark:text-gray-300">
-                            <AlertCircle className="w-5 h-5 text-yellow-500 flex-shrink-0 mt-0.5" />
-                            <span>{weakness}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {/* Key Experience */}
-                  {selectedApplicant.evaluation.key_experience && selectedApplicant.evaluation.key_experience.length > 0 && (
-                    <div>
-                      <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Key Experience</h3>
-                      <ul className="list-disc list-inside space-y-1 text-gray-700 dark:text-gray-300">
-                        {selectedApplicant.evaluation.key_experience.map((exp, idx) => (
-                          <li key={idx}>{exp}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {/* Red Flags */}
-                  {selectedApplicant.evaluation.red_flags && selectedApplicant.evaluation.red_flags.length > 0 && (
-                    <div>
-                      <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Red Flags</h3>
-                      <ul className="space-y-2">
-                        {selectedApplicant.evaluation.red_flags.map((flag, idx) => (
-                          <li key={idx} className="flex items-start gap-2 text-red-700 dark:text-red-400">
-                            <XCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
-                            <span>{flag}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {/* Interview Focus */}
-                  {selectedApplicant.evaluation.interview_focus && selectedApplicant.evaluation.interview_focus.length > 0 && (
-                    <div>
-                      <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Interview Focus Areas</h3>
-                      <ul className="list-disc list-inside space-y-1 text-gray-700 dark:text-gray-300">
-                        {selectedApplicant.evaluation.interview_focus.map((focus, idx) => (
-                          <li key={idx}>{focus}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Cover Letter */}
-              {selectedApplicant.coverLetter && (
-                <div className="mt-6">
-                  <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Cover Letter</h3>
-                  <p className="text-gray-700 dark:text-gray-300 whitespace-pre-line bg-gray-50 dark:bg-gray-700 p-4 rounded">
-                    {selectedApplicant.coverLetter}
-                  </p>
-                </div>
-              )}
+                ))}
             </div>
+          )}
+          {status === 'not-a-fit' && item.declineDueAt && !item.declineSentAt && (
+            <p className="rounded-xl bg-[#FFF4B8] p-3 text-sm text-ink">
+              A polite decline email will be sent on <strong>{formatDate(item.declineDueAt)}</strong>. To stop it, mark this
+              applicant as Shortlisted or Invited before then.
+            </p>
+          )}
+          {item.inviteSentAt && <p className="text-sm text-[#1E8A4C]">✉️ Interview invite sent {formatDate(item.inviteSentAt)}</p>}
+          {item.declineSentAt && <p className="text-sm text-muted">✉️ Decline email sent {formatDate(item.declineSentAt)}</p>}
+
+          {/* Actions */}
+          <div className="flex flex-wrap items-center gap-2">
+            {wa && (
+              <a
+                href={`https://wa.me/${wa}?text=${encodeURIComponent(`Hello${firstName ? ` ${firstName}` : ''}, this is CuriousLab Academy. `)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 rounded-full bg-[#25D366] px-4 py-2 text-sm font-bold text-white no-underline"
+              >
+                <MessageCircle size={16} aria-hidden="true" /> WhatsApp
+              </a>
+            )}
+            {email && (
+              <a href={`mailto:${email}`} className="flex items-center gap-1.5 rounded-full border-2 border-line px-4 py-2 text-sm font-bold text-text no-underline">
+                <Mail size={16} aria-hidden="true" /> Email
+              </a>
+            )}
+            {(item.resumePath || item.resumeURL) && (
+              <button type="button" onClick={openCv} className="flex items-center gap-1.5 rounded-full border-2 border-line px-4 py-2 text-sm font-bold">
+                <Download size={16} aria-hidden="true" /> Download CV
+              </button>
+            )}
+
+            <span className="ml-auto flex flex-wrap items-center gap-2">
+              <span className="text-sm font-bold">Mark as:</span>
+              {tab.statuses.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  disabled={busy || s.id === status}
+                  onClick={() => setStatus(s.id)}
+                  className={`rounded-full px-3 py-1.5 text-sm font-bold transition disabled:cursor-default ${
+                    s.id === status ? `${s.tone} ring-2 ring-brand` : 'border-2 border-line hover:border-brand'
+                  }`}
+                >
+                  {s.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={remove}
+                disabled={busy}
+                aria-label="Delete"
+                className="rounded-full p-2 text-[#C0392B] hover:bg-[#FDECEA]"
+              >
+                <Trash2 size={18} aria-hidden="true" />
+              </button>
+            </span>
           </div>
         </div>
       )}
+    </li>
+  );
+};
+
+// ---------- Page ----------
+const AdminDashboard = () => {
+  const [data, setData] = useState({}); // { tabId: [items] }
+  const [errors, setErrors] = useState({});
+  const [active, setActive] = useState('bookings');
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [appFilters, setAppFilters] = useState({ role: '', subject: '', age: '', curriculum: '' });
+  const [sortBy, setSortBy] = useState('newest'); // applicants: 'newest' | 'score'
+
+  // Live updates for every collection
+  useEffect(() => {
+    const unsubs = TABS.map((tab) =>
+      onSnapshot(
+        collection(db, tab.path),
+        (snap) => {
+          const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          items.sort((a, b) => (toDate(b[tab.dateField])?.getTime() || 0) - (toDate(a[tab.dateField])?.getTime() || 0));
+          setData((prev) => ({ ...prev, [tab.id]: items }));
+          setErrors((prev) => ({ ...prev, [tab.id]: '' }));
+        },
+        (err) => {
+          console.error(`Loading ${tab.label} failed:`, err);
+          setErrors((prev) => ({
+            ...prev,
+            [tab.id]: err.code === 'permission-denied' ? "You don't have permission to see these. Log in with the owner account." : err.message,
+          }));
+          setData((prev) => ({ ...prev, [tab.id]: [] }));
+        }
+      )
+    );
+    return () => unsubs.forEach((u) => u());
+  }, []);
+
+  const tab = TABS.find((t) => t.id === active);
+  const items = data[active];
+  const loading = items === undefined;
+
+  const shown = useMemo(() => {
+    if (!items) return [];
+    const q = search.trim().toLowerCase();
+    const list = items.filter((item) => {
+      if (statusFilter && statusOf(tab, item) !== statusFilter) return false;
+      if (q && !JSON.stringify(item).toLowerCase().includes(q)) return false;
+      if (tab.id === 'applicants') {
+        if (appFilters.role && (item.position || item.roleTitle) !== appFilters.role) return false;
+        if (appFilters.subject && !(item.subjects || []).includes(appFilters.subject)) return false;
+        if (appFilters.age && !(item.ages || []).includes(appFilters.age)) return false;
+        if (appFilters.curriculum && !(item.curricula || []).includes(appFilters.curriculum)) return false;
+      }
+      return true;
+    });
+    if (tab.id === 'applicants' && sortBy === 'score') {
+      return [...list].sort((a, b) => (b.evaluation?.fit_score ?? -1) - (a.evaluation?.fit_score ?? -1));
+    }
+    return list;
+  }, [items, search, statusFilter, appFilters, tab, sortBy]);
+
+  const switchTab = (id) => {
+    setActive(id);
+    setSearch('');
+    setStatusFilter('');
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F6F9FD] px-4 py-10 font-sans text-text sm:px-6 dark:bg-bg">
+      <div className="mx-auto max-w-6xl">
+        <h1 className="font-display text-4xl font-extrabold">Admin dashboard</h1>
+        <p className="mb-6 text-muted">Everything families, schools and applicants send through the website.</p>
+
+        {/* Tabs */}
+        <div role="tablist" className="mb-5 flex flex-wrap gap-2">
+          {TABS.map((t) => {
+            const newCount = (data[t.id] || []).filter((i) => statusOf(t, i) === 'new').length;
+            return (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={active === t.id}
+                onClick={() => switchTab(t.id)}
+                className={`flex items-center gap-2 rounded-full px-4 py-2.5 font-bold transition ${
+                  active === t.id ? 'bg-brand text-white' : 'border-2 border-line bg-card-bg hover:border-brand'
+                }`}
+              >
+                {t.label}
+                {newCount > 0 && (
+                  <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-extrabold text-ink">{newCount} new</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Search and filters */}
+        <div className="mb-5 flex flex-col gap-4 rounded-2xl bg-card-bg p-4">
+          <label className="relative block">
+            <span className="sr-only">Search {tab.label}</span>
+            <Search size={18} className="absolute top-1/2 left-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={`Search ${tab.label.toLowerCase()} by name, email, phone, subject…`}
+              className="w-full rounded-full border-2 border-line bg-bg py-3 pr-4 pl-11 outline-none focus:border-brand"
+            />
+          </label>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-bold">Status:</span>
+            {[{ id: '', label: 'All' }, ...tab.statuses].map((s) => (
+              <button
+                key={s.id || 'all'}
+                type="button"
+                onClick={() => setStatusFilter(s.id)}
+                className={`rounded-full px-3 py-1.5 text-sm font-bold ${
+                  statusFilter === s.id ? 'bg-ink text-white dark:bg-white dark:text-ink' : 'border-2 border-line'
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+
+          {tab.id === 'applicants' && (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <label className="flex flex-col gap-1 text-sm font-bold">
+                Sort by
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="rounded-xl border-2 border-line bg-bg px-3 py-2 font-medium text-text outline-none focus:border-brand"
+                >
+                  <option value="newest">Newest first</option>
+                  <option value="score">Highest score</option>
+                </select>
+              </label>
+              <Select label="Role" value={appFilters.role} onChange={(v) => setAppFilters((f) => ({ ...f, role: v }))} options={ROLES.map((r) => r.title)} />
+              <Select label="Subject" value={appFilters.subject} onChange={(v) => setAppFilters((f) => ({ ...f, subject: v }))} options={SUBJECTS} />
+              <Select label="Age group" value={appFilters.age} onChange={(v) => setAppFilters((f) => ({ ...f, age: v }))} options={AGES} />
+              <Select label="Curriculum" value={appFilters.curriculum} onChange={(v) => setAppFilters((f) => ({ ...f, curriculum: v }))} options={CURRICULA} />
+            </div>
+          )}
+        </div>
+
+        {/* List */}
+        {errors[active] && (
+          <p role="alert" className="mb-4 rounded-xl bg-[#FDECEA] p-4 font-semibold text-[#C0392B]">
+            {errors[active]}
+          </p>
+        )}
+
+        {loading ? (
+          <div className="flex items-center justify-center gap-2 py-16 text-muted">
+            <Loader className="animate-spin" size={20} aria-hidden="true" /> Loading…
+          </div>
+        ) : shown.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 rounded-2xl bg-card-bg py-16 text-muted">
+            <Inbox size={36} aria-hidden="true" />
+            {items.length === 0 ? `No ${tab.label.toLowerCase()} yet.` : 'Nothing matches your search or filters.'}
+          </div>
+        ) : (
+          <>
+            <p className="mb-2 text-sm text-muted">
+              Showing {shown.length} of {items.length}
+            </p>
+            <ul className="flex flex-col gap-3">
+              {shown.map((item) => (
+                <ItemCard key={item.id} tab={tab} item={item} />
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
     </div>
   );
 };
