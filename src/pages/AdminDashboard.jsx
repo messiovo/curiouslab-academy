@@ -172,7 +172,11 @@ const ItemCard = ({ tab, item }) => {
   const setStatus = async (value) => {
     setBusy(true);
     try {
-      await updateDoc(doc(db, tab.path, item.id), { [tab.statusField]: value, updatedAt: serverTimestamp() });
+      const extra = {};
+      // Applicants: choosing these schedules the email (sent within 30 minutes by the server)
+      if (tab.id === 'applicants' && value === 'invite-pending' && !item.inviteSentAt) extra.inviteDueAt = Timestamp.now();
+      if (tab.id === 'applicants' && value === 'not-a-fit' && !item.declineSentAt) extra.declineDueAt = Timestamp.now();
+      await updateDoc(doc(db, tab.path, item.id), { [tab.statusField]: value, ...extra, updatedAt: serverTimestamp() });
     } catch (err) {
       alert(`Couldn't update: ${err.message}`);
     } finally {
@@ -335,7 +339,9 @@ const ItemCard = ({ tab, item }) => {
             )}
 
             <span className="ml-auto flex flex-wrap items-center gap-2">
-              <span className="text-sm font-bold">Mark as:</span>
+              <span className="text-sm font-bold" title="Invite pending and Not a fit send an email within 30 minutes. Invited and Declined are labels only.">
+                Mark as:
+              </span>
               {tab.statuses.map((s) => (
                 <button
                   key={s.id}
