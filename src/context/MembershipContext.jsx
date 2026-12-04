@@ -4,7 +4,7 @@
 //   access: 'visitor' (not logged in) | 'none' (logged in, no access) | 'active'
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { onAuthStateChanged } from 'firebase/auth';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../firebase/firebase';
 import { describeMembership, spacesFor } from '../utils/membership';
@@ -35,12 +35,26 @@ export const MembershipProvider = ({ children }) => {
       }
       setLoading(true);
       const ref = doc(db, 'users', u.uid);
+      // A brand-new login (made in the last 15 minutes) may create its record.
+      // An older login with no record means Mercy deleted it, so it must not come back.
+      const created = Date.parse(u.metadata?.creationTime || '') || 0;
+      const isNewLogin = Date.now() - created < 15 * 60 * 1000;
+      let hadRecord = false;
       stopRecord = onSnapshot(
         ref,
         (snap) => {
           const data = snap.exists() ? snap.data() : null;
+          if (data) hadRecord = true;
+          // The record was deleted while they were signed in → sign them out
+          if (!data && hadRecord) {
+            setRecord(null);
+            setLoading(false);
+            signOut(auth).catch(() => {});
+            return;
+          }
           setRecord(data);
           setLoading(false);
+          if (!data && !isNewLogin) return;
           // Make sure Mercy can see who this account belongs to in the Members tab
           if (!data?.profile?.email && u.email) {
             setDoc(
