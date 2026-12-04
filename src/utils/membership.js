@@ -7,6 +7,7 @@
 //   membership.paidUntil       – set by Mercy with "Mark as paid" (+1 month each time)
 //   membership.tutoringAccess  – true for one-on-one students Mercy gives access to
 //   membership.awaitingPayment – joined after the free period; must pay first
+//   membership.spaces          – set by Mercy: ['playground'], ['lab'] or both (otherwise worked out from the children)
 
 // Founding members (joined before this moment) get access free until it.
 export const CLUB_FREE_UNTIL = new Date('2027-04-01T00:00:00+01:00'); // midnight Lagos time, end of 31 March 2027
@@ -44,6 +45,26 @@ export const KIND_LABELS = {
   'awaiting-payment': 'Waiting for payment',
   expired: 'Membership ended',
   none: 'No membership yet',
+};
+
+// Which online space each level uses. A family only unlocks the space(s) their children's levels need.
+// If no child has a level yet (e.g. a 1:1 student), both spaces are allowed.
+export const spacesForChildren = (children = []) => {
+  const spaces = new Set();
+  children.forEach((c) => {
+    const level = String(c?.level || '').toLowerCase();
+    if (level.startsWith('explorer')) spaces.add('playground');
+    if (level.startsWith('discoverer')) spaces.add('lab');
+  });
+  if (!spaces.size) return ['playground', 'lab'];
+  return [...spaces];
+};
+
+// The family's spaces: Mercy's choice in /admin (membership.spaces) wins; otherwise from the children's levels.
+export const spacesFor = (record) => {
+  const chosen = record?.membership?.spaces;
+  if (Array.isArray(chosen) && chosen.length) return chosen;
+  return spacesForChildren(record?.children);
 };
 
 export const formatDay = (d) =>

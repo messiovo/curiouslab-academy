@@ -7,9 +7,16 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../firebase/firebase';
-import { describeMembership } from '../utils/membership';
+import { describeMembership, spacesFor } from '../utils/membership';
 
-const MembershipContext = createContext({ user: null, profile: null, access: 'visitor', loading: true });
+const MembershipContext = createContext({
+  user: null,
+  profile: null,
+  access: 'visitor',
+  spaces: ['playground', 'lab'],
+  accessFor: () => 'visitor',
+  loading: true,
+});
 
 export const MembershipProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -59,13 +66,18 @@ export const MembershipProvider = ({ children }) => {
   }, []);
 
   const info = describeMembership(record?.membership);
+  const spaces = spacesFor(record);
+  const access = !user ? 'visitor' : info.access;
   const value = {
     user,
     record,
     profile: record?.profile || null,
     children: record?.children || [],
     membership: info,
-    access: !user ? 'visitor' : info.access,
+    access,
+    spaces, // ['playground'] for Explorers, ['lab'] for Discoverers, both if not known
+    // Access for one space: members only unlock the space their child's level uses
+    accessFor: (space) => (access === 'active' && !spaces.includes(space) ? 'none' : access),
     loading,
   };
   return <MembershipContext.Provider value={value}>{children}</MembershipContext.Provider>;

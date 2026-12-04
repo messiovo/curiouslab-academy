@@ -13,7 +13,7 @@ import { Search, MessageCircle, Mail, Trash2, Download, ChevronDown, Loader, Inb
 import { db, storage } from '../firebase/firebase';
 import { getResumeLink } from '../firebase/application';
 import { ROLES, SUBJECTS, AGES, CURRICULA } from '../data/careers';
-import { describeMembership, KIND_LABELS, formatDay, CLUB_FREE_UNTIL } from '../utils/membership';
+import { describeMembership, KIND_LABELS, formatDay, CLUB_FREE_UNTIL, spacesFor } from '../utils/membership';
 import { useMembership } from '../context/MembershipContext';
 
 const APPLICANTS = 'artifacts/curiouslab-academy/public/data/applicants';
@@ -269,6 +269,34 @@ const MemberCard = ({ tab, item }) => {
               </div>
             )}
           </dl>
+
+          {/* Which online space this family uses */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-bold">Online space:</span>
+            {[
+              { id: 'auto', label: 'Auto (from ages)', value: [] },
+              { id: 'playground', label: 'Explorers: Playground', value: ['playground'] },
+              { id: 'lab', label: 'Discoverers: Lab', value: ['lab'] },
+              { id: 'both', label: 'Both', value: ['playground', 'lab'] },
+            ].map((opt) => {
+              const chosen = Array.isArray(m.spaces) && m.spaces.length ? [...m.spaces].sort().join(',') : '';
+              const selected = opt.id === 'auto' ? !chosen : chosen === [...opt.value].sort().join(',');
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  disabled={busy || selected}
+                  onClick={() => save({ 'membership.spaces': opt.value })}
+                  className={`rounded-full px-3 py-1.5 font-bold ${selected ? 'bg-brand text-white' : 'border-2 border-line hover:border-brand'}`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+            <span className="text-muted">
+              Now: {spacesFor(item).map((sp) => (sp === 'playground' ? 'Science Playground' : 'Virtual Lab')).join(' + ')}
+            </span>
+          </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" disabled={busy} onClick={markPaidMonth} className="rounded-full bg-[#1E8A4C] px-4 py-2 font-bold text-white">
