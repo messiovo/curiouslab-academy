@@ -18,8 +18,8 @@ import codingImg from '../assets/images/subjects/coding.webp';
 
 // Booking buttons on every subject and exam page
 export const BOOKING = {
-  label: 'Book a lesson', // change to 'Book a free trial' to offer a trial
-  note: '', // e.g. 'Your first 30-minute lesson is free.'
+  label: 'Book a free demo class', // the first class is a free 30-minute demo
+  note: 'Your first 30-minute demo class is free.',
 };
 
 export const TUTORING_PRICE = { ngn: '₦15,000', usd: '$12', per: 'per one-hour lesson' };

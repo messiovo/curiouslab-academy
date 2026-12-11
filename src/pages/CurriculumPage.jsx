@@ -4,6 +4,7 @@
 import React, { useState } from 'react';
 import SmartLink from '../components/SmartLink';
 import { LINKS } from '../data/siteLinks';
+import { BOOKING } from '../data/subjects';
 import { SUBJECT_LINKS, CURRICULA, MATCH_STEPS, OWN_PROGRAMMES } from '../data/curriculum';
 import isio from '../assets/images/science-club/isio.webp';
 
@@ -171,7 +172,7 @@ const CurriculumPage = () => {
           <p className="text-lg text-[#DCE9F8]">Tell us their school and grade, and we'll let you know.</p>
           <div className="flex flex-wrap justify-center gap-3">
             <SmartLink to={LINKS.tutoring} className="rounded-full bg-secondary px-6 py-3.5 font-extrabold text-ink no-underline">
-              Book a lesson
+              {BOOKING.label}
             </SmartLink>
             <a
               href={waHref}

@@ -8,10 +8,11 @@ import { LINKS } from './siteLinks';
 import mercyPhoto from '../assets/images/home/teacher-mercy.webp';
 import nehikharePhoto from '../assets/images/home/teacher-nehikhare.webp';
 import osahonPhoto from '../assets/images/home/teacher-osahon.webp';
-import clubCardPhoto from '../assets/images/home/hero-experiment.webp';
-import mathCardPhoto from '../assets/images/home/hero-live-class.webp';
-import gcseCardPhoto from '../assets/images/home/card-gcse.webp';
-import abacusCardPhoto from '../assets/images/home/card-abacus.webp';
+import scienceCardImg from '../assets/images/subjects/science.webp';
+import mathCardImg from '../assets/images/subjects/math.webp';
+import englishCardImg from '../assets/images/subjects/english.webp';
+import codingCardImg from '../assets/images/subjects/coding.webp';
+import { TUTORING_PRICE } from './subjects';
 
 // ---- Science Club ----------------------------------------------------------
 
@@ -53,6 +54,13 @@ export const LEVELS = [
 
 export const PATHS = [
   {
+    letter: '1',
+    tint: 'bg-[#CFE2F8]',
+    title: 'One-on-one lessons',
+    sub: "Math, Science, English, General Knowledge and Coding, around your child's curriculum or rebuilding the foundations. First class is a free demo",
+    href: LINKS.tutoring,
+  },
+  {
     letter: 'S',
     tint: 'bg-secondary',
     title: 'Science Club',
@@ -60,18 +68,11 @@ export const PATHS = [
     href: '/#club',
   },
   {
-    letter: '1',
-    tint: 'bg-[#CFE2F8]',
-    title: 'One-on-one tutoring',
-    sub: "Math, Science, English and GCSE, built around your child's school curriculum",
-    href: LINKS.tutoring,
-  },
-  {
-    letter: 'A',
+    letter: 'E',
     tint: 'bg-[#FFD3DF]',
-    title: 'Ms. Abacus',
-    sub: 'Abacus mental math on our learning platform',
-    href: LINKS.msAbacus,
+    title: 'Exam prep',
+    sub: 'Common Entrance, WAEC, High School Diploma, SAT and GCSE, with practice tests',
+    href: LINKS.examPrep,
   },
   {
     letter: 'F',
@@ -94,62 +95,69 @@ export const CURRICULUM_TAGS = [
 // image: import a photo at the top of this file and put it here, e.g.
 //   import clubPhoto from '../assets/images/club.jpg';  ->  image: clubPhoto
 
+// "Find the right class" on the homepage: four programme areas.
+// Exam prep and Ms. Abacus are not cards here: exam prep has its own link under the cards.
+export const PROGRAMMES_INTRO =
+  "Whether your child is following their school curriculum, preparing for an exam or finding a subject hard, we start where they are. When a child is struggling, we find the gaps, rebuild the foundations and create a learning plan around how they learn.";
+
+const ONE_TO_ONE = { value: `${TUTORING_PRICE.ngn} / ${TUTORING_PRICE.usd}`, label: 'Per 1-hr lesson' };
+
 export const PROGRAMMES = [
   {
-    title: 'Science Club',
-    tag: 'Flagship',
-    sub: 'Live Saturday science with the Science Playground, Virtual Lab and journal.',
+    title: 'Science & Discovery',
+    tag: 'Signature programme',
+    sub: 'The live Saturday Science Club, our Virtual Lab and Science Playground, home experiments and one-on-one science lessons.',
     stats: [
-      { value: '6–11', label: 'Ages' },
-      { value: 'Group', label: 'Format' },
-      { value: '₦15k', label: 'Per month' },
+      { value: 'Gr 1–11', label: 'Levels' },
+      { value: 'Club + 1:1', label: 'Format' },
+      { value: 'From ₦15k', label: 'Per month' },
     ],
-    image: clubCardPhoto,
-    imageLabel: 'Photo: a Science Club class',
+    image: scienceCardImg,
+    imageLabel: 'Science',
     tint: 'bg-[#FFF4B8]',
-    href: LINKS.scienceClub,
+    href: LINKS.science,
   },
   {
-    title: 'One-on-one Math',
-    tag: 'Your curriculum',
-    sub: "From early years to Year 11, following your child's school.",
+    title: 'Mathematics',
+    tag: 'One-on-one',
+    sub: "Personalised lessons that follow your child's school curriculum, or rebuild number sense and mental math from the foundations.",
     stats: [
-      { value: 'All', label: 'Years' },
+      { value: 'Gr 1–11', label: 'Levels' },
       { value: '1:1', label: 'Format' },
-      { value: '₦15k / $12', label: 'Per 1-hr lesson' },
+      ONE_TO_ONE,
     ],
-    image: mathCardPhoto,
-    imageLabel: 'Photo: a one-on-one math lesson',
+    image: mathCardImg,
+    imageLabel: 'Math',
     tint: 'bg-[#DCE9F8]',
     href: LINKS.mathTutoring,
   },
   {
-    title: 'GCSE Science',
-    tag: 'AQA · Edexcel',
-    sub: 'Built on Oak National Academy lessons, with monthly tests from past-paper questions.',
-    stats: [
-      { value: '10–11', label: 'UK Years' },
-      { value: '1:1', label: 'Format' },
-      { value: '₦15k / $12', label: 'Per 1-hr lesson' },
-    ],
-    image: gcseCardPhoto,
-    imageLabel: 'Photo: a GCSE science lesson',
-    tint: 'bg-[#E4DCF8]',
-    href: LINKS.gcseScience,
-  },
-  {
-    title: 'Ms. Abacus',
-    tag: 'Platform',
-    sub: 'Abacus mental math, level by level, starting with place value.',
+    title: 'English & General Knowledge',
+    tag: 'One-on-one',
+    sub: 'Phonics, reading, comprehension and writing, plus General Knowledge about our world, our heritage and how things work.',
     stats: [
       { value: '5+', label: 'Ages' },
-      { value: 'Online', label: 'Format' },
-      { value: '₦20k', label: 'Per month' },
+      { value: '1:1', label: 'Format' },
+      ONE_TO_ONE,
     ],
-    image: abacusCardPhoto,
-    imageLabel: 'Screenshot: the Ms. Abacus platform',
-    tint: 'bg-[#FFD3DF]',
-    href: LINKS.msAbacus,
+    image: englishCardImg,
+    imageLabel: 'English',
+    tint: 'bg-[#E4DCF8]',
+    href: LINKS.englishExpress,
+  },
+  {
+    title: 'Coding & Technology',
+    tag: 'One-on-one',
+    sub: 'Children design and build their own games and animations in Scratch, with AI for kids.',
+    stats: [
+      { value: '6–12', label: 'Ages' },
+      { value: '1:1', label: 'Format' },
+      ONE_TO_ONE,
+    ],
+    image: codingCardImg,
+    imageLabel: 'Coding',
+    tint: 'bg-[#E8F6EE]',
+    href: LINKS.coding,
   },
 ];
 
@@ -173,7 +181,7 @@ export const TEACHER_STEPS = [
 export const TEACHERS = [
   {
     name: 'Mercy',
-    role: 'Founder . Operation Lead',
+    role: 'Founder',
     bio: "Mercy is the Founder of CuriousLab Academy and an educator with a Master's degree (M.Eng.) in Food Science and Engineering from Lanzhou University of Technology, China. With a background in food science research and education, she is passionate about making science engaging, practical and accessible to children. She founded CuriousLab to inspire young minds to ask questions, explore the world and become confident, curious learners.",
     photo: mercyPhoto,
   },
@@ -202,14 +210,6 @@ export const REVIEWS = [
       "Anytime anyone needs a maths tutor, it's always going to be CuriousLab!\nI didn't even tell you, but I received an Honours Award because my average was really good. Mathematics really boosted my overall performance and helped me achieve a great average.",
     who: 'Grade 11 Student, Calgary, Alberta, Canada',
     subject: 'Math tutoring',
-  },
-    {
-    quote:
-      'We cannot recommend CuriousLab highly enough! Since our children started learning (Science and Math) with CuriousLab, we have seen remarkable improvements in their performance across different subjects. The dedication, patience and genuine commitment to their learning have made such a positive difference. We are truly grateful for the support they receive.',
-    short:
-      'We cannot recommend CuriousLab highly enough! Since our children started learning (Science and Math) with CuriousLab, we have seen remarkable improvements in their performance.',
-    who: 'Parent of three children in Grades 1, 3 and 8, UK',
-    subject: 'Science & Math tutoring',
   },
 ];
 

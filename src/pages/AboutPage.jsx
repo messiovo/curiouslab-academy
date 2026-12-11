@@ -10,6 +10,7 @@ import { Check } from 'lucide-react';
 import SmartLink from '../components/SmartLink';
 import PhotoSlot from '../components/home/PhotoSlot';
 import { LINKS } from '../data/siteLinks';
+import { BOOKING } from '../data/subjects';
 import { TEACHERS, TEACHER_INTRO, TEACHER_STEPS, REVIEWS } from '../data/homeContent';
 import maya from '../assets/images/science-club/maya.webp';
 import isio from '../assets/images/science-club/isio.webp';
@@ -335,7 +336,7 @@ const AboutPage = () => {
           <p className="text-lg text-[#DCE9F8]">Explore our programmes and find the right fit for your child.</p>
           <div className="flex flex-wrap justify-center gap-3">
             <SmartLink to={LINKS.tutoring} className="rounded-full bg-secondary px-6 py-3.5 font-extrabold text-ink no-underline">
-              Book a lesson
+              {BOOKING.label}
             </SmartLink>
             <SmartLink to={LINKS.joinClub} className="rounded-full border-2 border-white px-6 py-3.5 font-extrabold text-white no-underline">
               Join the Science Club

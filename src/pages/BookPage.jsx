@@ -1,5 +1,5 @@
 // src/pages/BookPage.jsx
-// Book a lesson (route: /book). Opens pre-set to a subject with ?subject=math etc.
+// Book a free demo class (route: /book). Opens pre-set to a subject with ?subject=math etc.
 
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -20,7 +20,7 @@ const GROUPS = ['Tutoring', 'Exam prep', 'Other classes'];
 const COUNTRIES = ['Nigeria', 'United Kingdom', 'Canada', 'United States', 'Other'];
 const GOALS = ['Keep up at school', 'Prepare for an exam', 'Build confidence', 'Not sure yet'];
 
-const STEPS = ['Send this form (2 minutes)', 'We message you on WhatsApp', 'We agree a time together and start'];
+const STEPS = ['Send this form (2 minutes)', 'We message you on WhatsApp to agree a time', 'Your child has a free 30-minute demo class'];
 
 const BookPage = () => {
   const [params] = useSearchParams();
@@ -58,7 +58,7 @@ const BookPage = () => {
     if (Object.keys(er).length) return;
 
     sendEnquiry({
-      title: 'New lesson booking',
+      title: 'New free demo class booking',
       fields: {
         Subject: subjectLabel,
         Parent: form.parentName,
@@ -84,14 +84,14 @@ const BookPage = () => {
           {/* Left */}
           <div className="flex flex-[1_1_320px] flex-col gap-4">
             <span className="self-start rounded-full bg-white px-3.5 py-1.5 text-xs font-extrabold tracking-widest text-brand">
-              BOOK A LESSON
+              FREE DEMO CLASS
             </span>
             <h1 className="font-display text-4xl leading-tight font-extrabold tracking-tight md:text-5xl">
               Let's find the right teacher for your child
             </h1>
             <p className="text-lg leading-relaxed text-muted">
-              Tell us a little about your child. We'll message you on WhatsApp within 24 hours to agree a lesson time that
-              works for you.
+              Your child's first class is a free 30-minute demo with a real CuriousLab teacher. Tell us a little about your
+              child and we'll message you on WhatsApp within 24 hours to agree a time.
             </p>
             <ol className="mt-2 flex flex-col gap-3">
               {STEPS.map((step, i) => (
@@ -113,7 +113,7 @@ const BookPage = () => {
                 <h2 className="font-display text-3xl font-extrabold">Thank you!</h2>
                 <p className="max-w-md leading-relaxed text-muted">
                   WhatsApp has opened with your request for <strong className="text-text">{subjectLabel}</strong>.{' '}
-                  <strong className="text-text">Press send</strong> and we'll reply within 24 hours to agree a lesson time.
+                  <strong className="text-text">Press send</strong> and we'll reply within 24 hours to agree a time for the free demo class.
                 </p>
                 <button onClick={() => setSent(false)} className="mt-2 font-bold text-brand underline dark:text-primary">
                   Book for another child
@@ -184,10 +184,10 @@ const BookPage = () => {
                 />
 
                 <button type="submit" className="rounded-full bg-brand py-4 text-lg font-extrabold text-white transition hover:opacity-90 sm:col-span-2">
-                  Send my request
+                  Book my free demo class
                 </button>
                 <p className="text-center text-sm text-muted sm:col-span-2">
-                  No payment now. We'll agree everything with you first.
+                  The demo class is free. No payment needed.
                 </p>
               </form>
             )}

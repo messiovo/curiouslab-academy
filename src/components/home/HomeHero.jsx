@@ -5,6 +5,8 @@
 import React from 'react';
 import SmartLink from '../SmartLink';
 import { LINKS } from '../../data/siteLinks';
+import { CLUB_FREE_UNTIL } from '../../utils/membership';
+import { BOOKING } from '../../data/subjects';
 
 // Pexels stock for now: swap for real CuriousLab photos when you have them
 import liveClassImg from '../../assets/images/home/hero-live-class.webp';
@@ -87,12 +89,25 @@ const HeroShapes = () => (
   </div>
 );
 
+// Subject chips under the subtitle: each opens its subject page
+const SUBJECTS = [
+  { label: 'Science', to: LINKS.science },
+  { label: 'Math', to: LINKS.mathTutoring },
+  { label: 'English', to: LINKS.englishExpress },
+  { label: 'Coding', to: LINKS.coding },
+  { label: 'General Knowledge', to: LINKS.generalKnowledge },
+  { label: 'Exam Prep', to: LINKS.examPrep },
+];
+
+// Until the free founding month ends, the club button mentions it; after that it just says "Join"
+const clubIsFree = Date.now() < CLUB_FREE_UNTIL.getTime();
+
 const HomeHero = () => (
   <section className="mx-auto grid max-w-7xl items-center gap-12 px-6 pt-14 pb-16 md:pt-20 lg:grid-cols-2">
     {/* Text */}
     <div className="order-2 flex flex-col gap-6 lg:order-1">
       <span className="self-start rounded-full bg-soft px-4 py-2 text-sm font-bold text-brand dark:text-primary">
-        Live Science Club · Ages 6–11
+        Live online classes · Grade 1 to Grade 11
       </span>
       <h1 className="font-display text-5xl leading-none font-extrabold tracking-tight md:text-7xl">
         Little questions.
@@ -100,26 +115,43 @@ const HomeHero = () => (
         <span className="text-brand dark:text-primary">Big discoveries.</span>
       </h1>
       <p className="max-w-xl text-lg leading-relaxed text-muted md:text-xl">
-        Live science classes for curious kids aged 6–11. Guided investigations with a real teacher,
-        a virtual lab in the browser and experiments with things you already have at home.
+        One-on-one lessons with a real teacher in Math, English, Science, Coding and exam prep, plus our live
+        Science Club and a virtual lab your child can explore at home.
       </p>
+      <ul className="flex flex-wrap gap-2" aria-label="Subjects we teach">
+        {SUBJECTS.map((s) => (
+          <li key={s.label}>
+            <SmartLink
+              to={s.to}
+              className="inline-block rounded-full border-2 border-line bg-bg px-4 py-1.5 text-sm font-bold text-text no-underline transition hover:border-brand hover:text-brand dark:hover:border-primary dark:hover:text-primary"
+            >
+              {s.label}
+            </SmartLink>
+          </li>
+        ))}
+      </ul>
       <div className="flex flex-wrap gap-3">
         <SmartLink
-          to={LINKS.joinClub}
+          to={LINKS.tutoring}
           className="rounded-full bg-brand px-7 py-4 text-lg font-bold text-white transition hover:opacity-90"
         >
-          Join the founding Science Club – free in March
+          {BOOKING.label}
         </SmartLink>
         <SmartLink
-          to={LINKS.microscope}
+          to={LINKS.joinClub}
           className="rounded-full border-2 border-text px-7 py-4 text-lg font-bold transition hover:bg-text/5"
         >
-          Try the free microscope
+          {clubIsFree ? 'Join the Science Club, free in March' : 'Join the Science Club'}
         </SmartLink>
       </div>
+      <SmartLink
+        to={LINKS.microscope}
+        className="self-start text-lg font-bold text-brand underline underline-offset-4 dark:text-primary"
+      >
+        Explore our free virtual microscope →
+      </SmartLink>
       <p className="text-sm text-muted md:text-base">
-        Plus one-on-one Math, Science and English tutoring for families in Nigeria, across Africa,
-        the UK, the US and Canada.
+        For families in Nigeria, across Africa, the UK, the US and Canada.
       </p>
     </div>
 

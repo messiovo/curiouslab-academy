@@ -7,6 +7,7 @@ import { Mail, MapPin, Clock, MessageCircle } from 'lucide-react';
 import FormField from '../components/FormField';
 import { sendEnquiry } from '../utils/sendEnquiry';
 import { LINKS } from '../data/siteLinks';
+import { BOOKING } from '../data/subjects';
 import contactImg from '../assets/images/contact/contact.webp';
 
 const TOPICS = ['General question', 'Fees and payments', 'Technical help', 'Partnerships and schools', "I'd like to teach", 'Something else'];
@@ -121,7 +122,7 @@ const ContactPage = () => {
             <strong className="text-lg">Looking to start lessons?</strong>
             <div className="flex flex-wrap gap-2">
               <Link to={LINKS.tutoring} className="rounded-full bg-brand px-4 py-2.5 font-extrabold text-white">
-                Book a lesson
+                {BOOKING.label}
               </Link>
               <Link to={LINKS.joinClub} className="rounded-full bg-ink px-4 py-2.5 font-extrabold text-white">
                 Join the Science Club

@@ -31,10 +31,10 @@ const HomePage = () => {
       <HomeHero />
       <TrustStrip />
       <PathChooser />
+      <ProgramCards />
       <WhyChoose />
       <ScienceClubSection />
       <MicroscopeTeaser />
-      <ProgramCards />
       <TeachersSection />
       <ReviewsSlider />
       <CurriculumSection />

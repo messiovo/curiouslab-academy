@@ -55,6 +55,11 @@ export const FAQ_GROUPS = [
         home: true,
       },
       {
+        q: 'Can my child try a class first?',
+        a: 'Yes. Your child\'s first one-on-one class is a free 30-minute demo with a CuriousLab teacher. There is nothing to pay, and you only book more lessons if you\'re happy.',
+        home: true,
+      },
+      {
         q: 'How do we pay?',
         a: "Fees are paid monthly. From January 2027 you'll pay through a secure Paystack link by card or bank transfer.",
       },
