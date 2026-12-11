@@ -11,7 +11,6 @@ import SmartLink from '../components/SmartLink';
 import PhotoSlot from '../components/home/PhotoSlot';
 import { LINKS } from '../data/siteLinks';
 import { TEACHERS, TEACHER_INTRO, TEACHER_STEPS, REVIEWS } from '../data/homeContent';
-import mercyPhoto from '../assets/images/home/teacher-mercy.webp';
 import maya from '../assets/images/science-club/maya.webp';
 import isio from '../assets/images/science-club/isio.webp';
 import robo from '../assets/images/science-club/robo.webp';
@@ -66,9 +65,8 @@ const AboutPage = () => {
     if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth' }), 50);
   }, [hash]);
 
-  // Show up to two reviews here. A review can set `short` for a shorter line on
-  // this page; otherwise its first line is used.
-  const reviews = REVIEWS.slice(0, 2).map((r) => ({ ...r, line: r.short || r.quote.split('\n')[0] }));
+  const review = REVIEWS[0];
+  const reviewLine = review ? review.quote.split('\n')[0] : '';
 
   return (
     <div className="bg-bg font-sans text-text">
@@ -91,18 +89,35 @@ const AboutPage = () => {
             </p>
           </div>
 
-          <div className="relative mx-auto h-[400px] w-full max-w-[440px] flex-[1_1_360px] sm:h-[440px]">
-            <img
-              src={mercyPhoto}
-              alt="Mercy, founder of CuriousLab Academy"
-              className="absolute top-0 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full border-8 border-white object-cover shadow-xl sm:h-72 sm:w-72"
-            />
-            <span className="absolute top-52 left-1/2 -translate-x-1/2 rounded-full bg-secondary px-3.5 py-1.5 text-sm font-extrabold whitespace-nowrap text-ink sm:top-64">
-              Mercy · Founder
-            </span>
-            <img src={maya} alt="Maya" className={`absolute bottom-0 left-0 h-28 w-28 rounded-full border-[6px] border-white object-cover sm:h-36 sm:w-36 ${YELLOW_TINT}`} />
-            <img src={isio} alt="Isio" className={`absolute bottom-3 left-1/2 h-24 w-24 -translate-x-1/2 rounded-full border-[6px] border-white object-cover sm:h-32 sm:w-32 ${BLUE_TINT}`} />
-            <img src={robo} alt="RoboBuddy" className={`absolute right-0 bottom-0 h-28 w-28 rounded-full border-[6px] border-white object-cover sm:h-36 sm:w-36 ${YELLOW_TINT}`} />
+          {/* Maya, Isio and RoboBuddy are the main visual: the brand, not the founder */}
+          <div className="relative mx-auto h-[380px] w-full max-w-[460px] flex-[1_1_360px] sm:h-[440px]">
+            <div className="absolute inset-x-4 top-6 bottom-10 rounded-[48px] bg-white/70 dark:bg-card-bg" aria-hidden="true" />
+            <figure className="absolute top-0 left-1/2 m-0 flex -translate-x-1/2 flex-col items-center">
+              <img
+                src={robo}
+                alt="RoboBuddy, our robot lab assistant"
+                className={`h-48 w-48 rounded-full border-8 border-white object-cover shadow-xl sm:h-60 sm:w-60 ${YELLOW_TINT}`}
+              />
+              <figcaption className="-mt-4 rounded-full bg-secondary px-3.5 py-1.5 text-sm font-extrabold whitespace-nowrap text-ink">
+                RoboBuddy
+              </figcaption>
+            </figure>
+            <figure className="absolute bottom-0 left-0 m-0 flex flex-col items-center">
+              <img
+                src={maya}
+                alt="Maya, our curious explorer"
+                className={`h-36 w-36 rounded-full border-[6px] border-white object-cover shadow-lg sm:h-44 sm:w-44 ${YELLOW_TINT}`}
+              />
+              <figcaption className="-mt-3 rounded-full bg-white px-3 py-1 text-sm font-extrabold text-brand shadow-sm">Maya</figcaption>
+            </figure>
+            <figure className="absolute right-0 bottom-0 m-0 flex flex-col items-center">
+              <img
+                src={isio}
+                alt="Isio, our problem solver"
+                className={`h-36 w-36 rounded-full border-[6px] border-white object-cover shadow-lg sm:h-44 sm:w-44 ${BLUE_TINT}`}
+              />
+              <figcaption className="-mt-3 rounded-full bg-white px-3 py-1 text-sm font-extrabold text-brand shadow-sm">Isio</figcaption>
+            </figure>
           </div>
         </div>
       </section>
@@ -116,8 +131,7 @@ const AboutPage = () => {
               A little curiosity. A bigger vision.
             </h2>
           </div>
-          <div className="flex items-center gap-4 rounded-3xl bg-[#FFF9D6] p-5 dark:bg-card-bg">
-            <img src={mercyPhoto} alt="" className="h-16 w-16 flex-shrink-0 rounded-full border-[3px] border-white object-cover" />
+          <div className="rounded-3xl bg-[#FFF9D6] p-5 dark:bg-card-bg">
             <span className="text-[15px] leading-normal text-muted">
               Founded by Mercy, an educator with a background in science and research and a love of child-centred learning.
             </span>
@@ -310,23 +324,11 @@ const AboutPage = () => {
 
       {/* 9. REVIEW + CTA */}
       <section className="mx-auto flex max-w-6xl flex-col gap-6 px-6 pt-10 pb-24">
-        {reviews.length > 0 && (
-          <>
-            <h2 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl">
-              What families say about CuriousLab Academy
-            </h2>
-            <div className={`grid gap-5 ${reviews.length > 1 ? 'md:grid-cols-2' : ''}`}>
-              {reviews.map((r, i) => (
-                <figure key={i} className="flex flex-col justify-between gap-4 rounded-[32px] bg-secondary p-9 text-ink">
-                  <blockquote className="font-display text-2xl leading-snug font-extrabold md:text-3xl">"{r.line}"</blockquote>
-                  <figcaption className="font-bold">
-                    {r.who}
-                    {r.subject ? ` · ${r.subject}` : ''}
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
-          </>
+        {review && (
+          <figure className="rounded-[32px] bg-secondary p-9 text-ink">
+            <blockquote className="font-display text-2xl leading-snug font-extrabold md:text-3xl">"{reviewLine}"</blockquote>
+            <figcaption className="mt-2.5 font-bold">{review.who}</figcaption>
+          </figure>
         )}
         <div className="flex flex-col items-center gap-3.5 rounded-[32px] bg-brand p-10 text-center text-white md:p-11">
           <h2 className="font-display text-3xl font-extrabold md:text-4xl">Ready to raise a curious learner?</h2>
